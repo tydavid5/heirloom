@@ -1,0 +1,784 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Heirloom. Your stocks, passed on.</title>
+<meta name="theme-color" content="#0052FF">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='15' fill='%230052FF'/><path d='M18 50V32a14 14 0 0 1 28 0v18' fill='none' stroke='white' stroke-width='6' stroke-linecap='round'/><circle cx='32' cy='34' r='5' fill='white'/><path d='M32 38v9' stroke='white' stroke-width='6' stroke-linecap='round'/></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0}
+  html{scroll-behavior:smooth}
+  body{background:#fff;color:#0a0b0d;font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;font-feature-settings:'ss01' 1,'cv11' 1}
+  .num,.big,.count,.stat .n,.balRow b,.vaultRow .who{font-variant-numeric:tabular-nums}
+  header{position:sticky;top:0;background:rgba(255,255,255,.86);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid #eef0f3;z-index:20}
+  .bar{max-width:1120px;margin:0 auto;padding:13px 24px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .logo{display:flex;align-items:center;gap:11px;font-size:21px;font-weight:750;letter-spacing:-.045em;color:#0a0b0d}
+  .logo svg{display:block;flex:none;filter:drop-shadow(0 4px 10px rgba(0,82,255,.28))}
+  .barRight{display:flex;align-items:center;gap:10px}
+  main{max-width:1120px;margin:0 auto;padding:44px 24px 64px}
+  @keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  main>*{animation:rise .55s cubic-bezier(.22,.8,.3,1) both}
+  main>*:nth-child(2){animation-delay:.05s}main>*:nth-child(3){animation-delay:.1s}
+  main>*:nth-child(4){animation-delay:.15s}main>*:nth-child(5){animation-delay:.2s}main>*:nth-child(6){animation-delay:.25s}
+  @media(prefers-reduced-motion:reduce){main>*{animation:none}}
+  h1{font-size:46px;line-height:1.06;letter-spacing:-.04em;font-weight:780}
+  .sub{color:#5b616e;font-size:17px;line-height:1.5;margin-top:11px;letter-spacing:-.01em}
+  .balance{position:relative;overflow:hidden;margin-top:34px;background:linear-gradient(135deg,#0052ff 0%,#0043d6 100%);color:#fff;border-radius:24px;padding:30px;box-shadow:0 18px 40px -14px rgba(0,82,255,.45)}
+  .balance .wm{position:absolute;right:-34px;top:50%;transform:translateY(-50%);opacity:.14;pointer-events:none}
+  .balance .label{font-size:12.5px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;opacity:.85}
+  .big{font-size:58px;font-weight:780;letter-spacing:-.04em;line-height:1.04;margin-top:7px}
+  .big small{font-size:19px;font-weight:600;letter-spacing:-.01em;opacity:.85}
+  .balRows{position:relative;margin-top:22px;border-top:1px solid rgba(255,255,255,.25)}
+  .balRow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.18);font-size:15.5px;letter-spacing:-.01em}
+  .balRow b{font-weight:700}
+  .coin{display:inline-flex;align-items:center;gap:11px}
+  .dot{width:33px;height:33px;border-radius:50%;background:#fff;color:#0052ff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.01em}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
+  .stat{background:#f5f7fa;border:1px solid #eef0f3;border-radius:18px;padding:17px 19px}
+  .stat .n{font-size:27px;font-weight:780;letter-spacing:-.03em}
+  .stat .t{color:#5b616e;font-size:13px;margin-top:3px}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;min-height:30px}
+  .chip{background:#eef3ff;color:#0052ff;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:650;letter-spacing:-.01em}
+  @keyframes shimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+  .chip.skel{color:transparent;width:74px;background:linear-gradient(90deg,#eef0f3 25%,#f7f9fc 50%,#eef0f3 75%);background-size:200% 100%;animation:shimmer 1.3s infinite}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:38px;align-items:start}
+  .card{background:#fff;border:1px solid #e6e9ee;border-radius:24px;padding:28px;box-shadow:0 10px 30px -18px rgba(10,11,13,.18)}
+  .card h2{font-size:20px;font-weight:760;letter-spacing:-.03em}
+  .step{display:flex;align-items:center;gap:10px;margin-top:24px;font-weight:700;font-size:15.5px;letter-spacing:-.015em}
+  .stepNum{width:24px;height:24px;border-radius:50%;background:#0052ff;color:#fff;font-size:13px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none}
+  label{display:block;font-size:13px;font-weight:600;color:#5b616e;margin:16px 0 6px}
+  input,select,textarea{width:100%;background:#fbfcfd;border:1px solid #d9dee6;color:#0a0b0d;border-radius:14px;padding:12px 14px;font-size:16px;font-family:inherit;letter-spacing:-.01em;transition:border-color .15s,box-shadow .15s,background .15s}
+  input:focus,select:focus,textarea:focus{outline:none;border-color:#0052ff;background:#fff;box-shadow:0 0 0 4px rgba(0,82,255,.14)}
+  button{touch-action:manipulation;-webkit-tap-highlight-color:transparent;min-height:48px;white-space:nowrap;background:#0052ff;color:#fff;border:0;border-radius:999px;padding:13px 24px;font-size:15.5px;font-weight:700;letter-spacing:-.015em;cursor:pointer;font-family:inherit;transition:background .15s,transform .12s,box-shadow .15s;box-shadow:0 6px 16px -8px rgba(0,82,255,.55)}
+  button:hover{background:#0043d6}
+  button:active{transform:scale(.975)}
+  button:focus-visible{outline:none;box-shadow:0 0 0 4px rgba(0,82,255,.25)}
+  button.ghost{background:#eef3ff;color:#0052ff;box-shadow:none}
+  button.ghost:hover{background:#dfe9ff}
+  button:disabled{opacity:.4;cursor:not-allowed;transform:none}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:16px}
+  .pill{display:inline-block;white-space:nowrap;background:#eef3ff;color:#0052ff;border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:700;letter-spacing:-.01em}
+  .pill.grey{background:#f0f2f5;color:#5b616e}
+  .pill.green{background:#e6f6ec;color:#067a3a}
+  .pill.amber{background:#fff4e0;color:#9a6200}
+  .tabs{display:flex;background:#f0f2f5;border-radius:999px;padding:4px;margin-top:12px}
+  .tabs button{flex:1;background:transparent;color:#5b616e;padding:9px 10px;font-size:14px;box-shadow:none}
+  .tabs button:hover{background:rgba(255,255,255,.6)}
+  .tabs button.on{background:#fff;color:#0a0b0d;box-shadow:0 1px 5px rgba(10,11,13,.14)}
+  .twoCol{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  details{margin-top:18px}
+  summary{cursor:pointer;color:#0052ff;font-weight:700;font-size:14px}
+  .vaultRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:16px 0;border-bottom:1px solid #eef0f3}
+  .vaultRow .who{font-weight:700;font-size:16px;letter-spacing:-.015em}
+  .vaultRow .meta{color:#5b616e;font-size:13px;margin-top:2px}
+  .count{font-size:54px;font-weight:780;letter-spacing:-.04em;color:#0052ff;line-height:1;margin-top:9px}
+  .cap{color:#5b616e;font-size:13px;line-height:1.55;margin-top:8px}
+  .empty{color:#5b616e;font-size:15px;padding:20px 0 6px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
+  #log{font-size:13px;line-height:1.8;color:#5b616e;white-space:pre-wrap;max-height:180px;overflow:auto;margin-top:8px}
+  #log .ok{color:#067a3a;font-weight:600}
+  #log .warn{color:#b3261e;font-weight:600}
+  .hidden{display:none!important}
+  .heir{margin-top:20px;border:2px solid #0052ff}
+  .msg{background:#f5f7fa;border-radius:16px;padding:18px;font-size:16px;line-height:1.55;margin-top:16px}
+  footer{max-width:1120px;margin:0 auto;padding:0 24px 48px;color:#8a919e;font-size:13px;line-height:1.7}
+  footer details{margin-top:0}
+  footer summary{color:#8a919e;font-size:13px}
+  /* wallet sheet */
+  .scrim{position:fixed;inset:0;background:rgba(10,11,13,.44);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);z-index:40;display:flex;align-items:flex-end;justify-content:center;opacity:0;pointer-events:none;transition:opacity .2s}
+  .scrim.open{opacity:1;pointer-events:auto}
+  .sheet{background:#fff;width:100%;max-width:430px;border-radius:26px 26px 0 0;padding:14px 22px 30px;transform:translateY(24px);transition:transform .28s cubic-bezier(.22,.8,.3,1);box-shadow:0 -12px 44px rgba(10,11,13,.22)}
+  .scrim.open .sheet{transform:none}
+  @media(min-width:640px){.scrim{align-items:center;padding:20px}.sheet{border-radius:26px}}
+  .grab{width:40px;height:5px;border-radius:99px;background:#d9dee6;margin:2px auto 16px}
+  .sheet h3{font-size:20px;font-weight:760;letter-spacing:-.03em}
+  .sheet .note{color:#5b616e;font-size:14px;line-height:1.5;margin-top:6px}
+  .wopt{display:flex;align-items:center;gap:13px;width:100%;text-align:left;background:#fbfcfd;border:1px solid #e6e9ee;color:#0a0b0d;border-radius:18px;padding:15px 16px;margin-top:11px;font-size:15.5px;box-shadow:none}
+  .wopt:hover{background:#f0f5ff;border-color:#c9dbff}
+  .wopt img{width:34px;height:34px;border-radius:10px;flex:none}
+  .wopt .wic{width:34px;height:34px;border-radius:10px;background:#0052ff;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}
+  .wopt small{display:block;color:#5b616e;font-size:12.5px;font-weight:500;margin-top:1px}
+  .wopt .chev{margin-left:auto;color:#b7bdc8;font-size:19px;font-weight:600}
+  .wmsg{margin-top:14px;background:#fff4e0;color:#7a5200;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.5}
+  .wmsg.ok{background:#e6f6ec;color:#067a3a}
+  .sheet .row{margin-top:16px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}h1{font-size:35px}.big{font-size:46px}.count{font-size:46px}.stats{grid-template-columns:1fr 1fr 1fr}.stat .n{font-size:20px}main{padding-top:30px}.card{padding:22px}}
+  @media(max-width:560px){.stats{grid-template-columns:1fr}.twoCol{grid-template-columns:1fr}.balance{padding:24px}.logo{font-size:19px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="logo"><svg width="32" height="32" viewBox="0 0 64 64" role="img" aria-label="Heirloom"><rect width="64" height="64" rx="15" fill="#0052FF"/><path d="M18 50V32a14 14 0 0 1 28 0v18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="34" r="5" fill="#fff"/><path d="M32 38v9" stroke="#fff" stroke-width="6" stroke-linecap="round"/></svg>Heirloom</div>
+    <div class="barRight">
+      <span class="pill grey" id="modePill">Demo</span>
+      <button class="ghost" id="connectBtn">Connect wallet</button>
+    </div>
+  </div>
+</header>
+<main>
+  <h1>Your stocks, passed on.</h1>
+  <p class="sub">Name an heir. Check in every 6 months. Go silent, and they get it automatically.</p>
+
+  <section class="balance"><svg class="wm" width="230" height="230" viewBox="0 0 64 64" aria-hidden="true"><path d="M18 50V32a14 14 0 0 1 28 0v18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="32" cy="34" r="4" fill="#fff"/><path d="M32 38v9" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>
+    <div class="label">Your test stocks</div>
+    <div class="big"><span id="balTotal">0</span> <small>demo</small></div>
+    <div class="balRows">
+      <div class="balRow hidden" id="ethRow"><span class="coin"><span class="dot">ETH</span>Sepolia ETH</span><b id="balETH">...</b></div>
+      <div class="balRow hidden" id="addrRow"><span>Wallet</span><b id="balAddr"></b></div>
+      <div class="balRow"><span class="coin"><span class="dot">NV</span>NVIDIA test stock</span><b id="balNVDA">0 tNVDA</b></div>
+      <div class="balRow"><span class="coin"><span class="dot">AA</span>Apple test stock</span><b id="balAAPL">0 tAAPL</b></div>
+      <div class="balRow"><span>In wallet</span><b id="balPill">0 tNVDA, 0 tAAPL</b></div>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="stat"><div class="n" id="stockCount">…</div><div class="t">Real stocks on Base</div></div>
+    <div class="stat"><div class="n" id="cVaults">…</div><div class="t" id="cVaultsT">Vaults</div></div>
+    <div class="stat"><div class="n" id="cReleases">…</div><div class="t" id="cReleasesT">Releases</div></div>
+  </div>
+  <div class="chips" id="stockStrip"><span class="chip skel">.</span><span class="chip skel">.</span><span class="chip skel">.</span><span class="chip skel">.</span></div>
+
+  <section class="card hidden" id="deployCard" style="margin-top:20px">
+    <h2>Go onchain</h2>
+    <p class="cap">Deploy the test contracts on Base Sepolia. You sign in your wallet. Testnet only, no real money. You need a little Sepolia ETH for gas.</p>
+    <div class="row"><button id="deployBtn">Deploy test contracts</button><span class="pill hidden" id="deployPill"></span></div>
+    <p class="cap hidden" id="deployNote" role="status" aria-live="polite"></p>
+  </section>
+
+  <div class="grid">
+    <section class="card" id="ownerCard">
+      <h2>Set up your vault</h2>
+
+      <div class="step"><span class="stepNum">1</span>Get test stocks</div>
+      <div class="row"><button type="button" id="faucetBtn">Get free test stocks</button></div>
+      <p class="cap hidden" id="faucetNote" role="status" aria-live="polite" style="color:#067a3a;font-weight:700"></p>
+
+      <div class="step"><span class="stepNum">2</span>Name your heir</div>
+      <div class="tabs">
+        <button id="tabWallet" class="on">They have a wallet</button>
+        <button id="tabGuided">Set it up for them</button>
+      </div>
+      <div id="walletPane">
+        <label>Heir wallet</label>
+        <input id="heirAddr" placeholder="0x..." value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8">
+      </div>
+      <div id="guidedPane" class="hidden">
+        <label>Name</label><input id="heirName" placeholder="Adaeze">
+        <label>Email or phone</label><input id="heirContact" placeholder="adaeze@example.com">
+        <label>Your message, shown at release</label>
+        <textarea id="heirMessage" rows="2" placeholder="I left this for you. Love, Dad."></textarea>
+        <div class="row"><button class="ghost" id="makeHeirBtn">Create heir wallet</button><span class="pill hidden" id="heirWalletPill"></span></div>
+      </div>
+
+      <details>
+        <summary>More options</summary>
+        <label>Guardian wallet, for a young heir</label>
+        <input id="guardianAddr" placeholder="Optional">
+        <label>Unlock date</label>
+        <input id="unlockDate" type="date">
+        <div class="twoCol">
+          <div>
+            <label>Check in every</label>
+            <select id="intervalSel">
+              <option value="60" selected>60s demo (real: 6 months)</option>
+              <option value="15">15s demo</option>
+              <option value="15552000">6 months</option>
+              <option value="7776000">3 months</option>
+              <option value="31536000">12 months</option>
+            </select>
+          </div>
+          <div>
+            <label>Grace period</label>
+            <select id="graceSel">
+              <option value="30" selected>30s demo (real: 30 days)</option>
+              <option value="10">10s demo</option>
+              <option value="2592000">30 days</option>
+              <option value="604800">7 days</option>
+              <option value="7776000">90 days</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <div class="step"><span class="stepNum">3</span>Create and deposit</div>
+      <div class="row">
+        <button id="createBtn">Create vault</button>
+        <button class="ghost" id="depositBtn" disabled>Deposit 40 tNVDA + 25 tAAPL</button>
+      </div>
+      <p class="cap">Demo on test stocks. Real vaults hold tokenized stocks on Base.</p>
+    </section>
+
+    <section class="card" id="vaultCard">
+      <h2>Your vault</h2>
+      <div id="vaultEmpty" class="empty"><svg width="40" height="40" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#eef3ff"/><path d="M18 50V32a14 14 0 0 1 28 0v18" fill="none" stroke="#0052FF" stroke-width="6" stroke-linecap="round"/><circle cx="32" cy="34" r="5" fill="#0052FF"/><path d="M32 38v9" stroke="#0052FF" stroke-width="6" stroke-linecap="round"/></svg><span>No vault yet.</span></div>
+      <div id="vaultLive" class="hidden">
+        <div class="vaultRow">
+          <div>
+            <div class="who" id="vInside">0 tNVDA, 0 tAAPL</div>
+            <div class="meta">Heir <span id="vHeir"></span></div>
+          </div>
+          <span class="pill green" id="vStatus">Active</span>
+        </div>
+        <div class="vaultRow">
+          <div><div class="who">Check in by</div><div class="meta" id="vDeadline"></div></div>
+          <div style="text-align:right"><div class="who">Releases</div><div class="meta" id="vRelease"></div></div>
+        </div>
+        <div class="cap" style="margin-top:18px">Releases in, if you do nothing</div>
+        <div class="count" id="vCount">0:00</div>
+        <div class="row">
+          <button id="heartbeatBtn">I am here</button>
+          <button class="ghost" id="withdrawBtn">Withdraw</button>
+          <button class="ghost" id="shareBtn">Share link</button>
+          <span class="pill hidden" id="sharePill">Copied</span>
+        </div>
+        <div class="row">
+          <button class="ghost" id="releaseBtn">Release now</button>
+        </div>
+        <p class="cap">Anyone can press release. Funds go only to the heir. In real use, a keeper does it automatically.</p>
+      </div>
+      <label>Activity</label>
+      <div id="log"></div>
+    </section>
+  </div>
+
+  <section class="card heir hidden" id="heirView">
+    <h2>Someone left this for you.</h2>
+    <div class="msg" id="heirMsg"></div>
+    <div class="vaultRow">
+      <div><div class="who" id="heirGot"></div><div class="meta">Test stocks in this demo. Real stocks on mainnet.</div></div>
+      <span class="pill green">Received</span>
+    </div>
+    <div class="vaultRow hidden" id="escrowRow">
+      <div><div class="who">Held safely</div><div class="meta" id="escrowUntil"></div></div>
+      <span class="pill amber">Guardian</span>
+    </div>
+    <div class="row">
+      <button id="keepBtn">Keep it invested</button>
+      <button class="ghost" id="cashBtn">Cash out</button>
+    </div>
+    <p class="cap hidden" id="cashNote">On mainnet: swap to dollars in the same wallet, then send to a bank. No fake cash out here.</p>
+    <p class="cap" id="notifyNote"></p>
+  </section>
+</main>
+
+<div class="scrim" id="walletScrim" role="dialog" aria-modal="true" aria-label="Connect wallet">
+  <div class="sheet">
+    <div class="grab"></div>
+    <h3 id="walletTitle">Connect wallet</h3>
+    <p class="note" id="walletNote">Base Sepolia testnet. Demo works without a wallet.</p>
+    <div id="walletOpts"></div>
+    <div class="wmsg hidden" id="walletMsg"></div>
+    <div class="row">
+      <button class="ghost hidden" id="walletRetry">Try again</button>
+      <button class="ghost" id="walletClose">Close</button>
+    </div>
+  </div>
+</div>
+<footer>
+  <details>
+    <summary>Details and honest limits</summary>
+    <p style="margin-top:10px">Inactivity is the trigger, not a death certificate. Miss your check in and the full 30 day grace window, and the vault releases. Test tokens are not securities and have no value. Inheritance transfer only. No buying or selling securities, no trading for US users. Tokenized stocks give economic exposure only, with no shareholder or voting rights. No endorsement by Base, Coinbase, or any company named. Demo notifications are not wired, so the message that would be sent is shown on screen. Contact details and your message stay offchain. Contracts are tested with Foundry, 27 tests. Base Sepolia testnet build for Base Stocks Maxxing, Programmable Stock Markets. Builders are responsible for their own compliance.</p>
+    <p style="margin-top:10px">Live on Base Sepolia. Heirloom <a href="https://sepolia.basescan.org/address/0x49d39e06f086eeb5e64ed8cd7ed9d8d52af90f32" target="_blank" rel="noopener" style="color:#0052ff">0x49d3...0f32</a>, tNVDA <a href="https://sepolia.basescan.org/address/0xbc597f884034611702936364aa2315779e70df6e" target="_blank" rel="noopener" style="color:#0052ff">0xbc59...6e</a>, tAAPL <a href="https://sepolia.basescan.org/address/0x13c21d8ad5773d32433f8091dc6636b1ca5963ba" target="_blank" rel="noopener" style="color:#0052ff">0x13c2...3ba</a>. Source verified on Sourcify.</p>
+  </details>
+</footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const log=(m,c)=>{const el=$('log');el.innerHTML+='<span class="'+(c||'')+'">'+m+'</span>\n';el.scrollTop=el.scrollHeight};
+const short=a=>a.slice(0,6)+'…'+a.slice(-4);
+const fmtT=s=>{s=Math.max(0,Math.ceil(s));if(s>86400)return Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h';if(s>3600)return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+const fmtDate=t=>new Date(t*1000).toLocaleString();
+const nowS=()=>Math.floor(Date.now()/1000);
+
+// Demo simulation. Mirrors Heirloom.sol rules. Contract addresses plug in here at deploy.
+// Live on Base Sepolia since Dec 8, 2026. Source verified on Sourcify.
+let CONTRACTS={heirloom:'0x49d39e06f086eeb5e64ed8cd7ed9d8d52af90f32',tNVDA:'0xbc597f884034611702936364aa2315779e70df6e',tAAPL:'0x13c21d8ad5773d32433f8091dc6636b1ca5963ba'};
+try{
+  const q=new URLSearchParams(location.search).get('contracts');
+  if(q){const a=q.split(',');if(a.length===3&&a.every(x=>/^0x[0-9a-fA-F]{40}$/.test(x)))CONTRACTS={heirloom:a[0],tNVDA:a[1],tAAPL:a[2]}}
+}catch(e){}
+const hasContracts=()=>!!(CONTRACTS.heirloom&&CONTRACTS.tNVDA&&CONTRACTS.tAAPL);
+let chainEth=null,chainTokens=null,onchainVaultId=null,ethTimer=null;
+let wallet={tNVDA:0,tAAPL:0};
+let vault=null;
+let guidedHeir=null;
+
+function renderBal(){
+  const w=chainTokens||wallet;
+  $('balPill').textContent=w.tNVDA+' tNVDA, '+w.tAAPL+' tAAPL';
+  const inside=vault&&!vault.released&&!vault.closed?vault.bal:{tNVDA:0,tAAPL:0};
+  $('balTotal').textContent=w.tNVDA+w.tAAPL+inside.tNVDA+inside.tAAPL;
+  $('balNVDA').textContent=(w.tNVDA+inside.tNVDA)+' tNVDA';
+  $('balAAPL').textContent=(w.tAAPL+inside.tAAPL)+' tAAPL';
+  document.querySelector('.balance .big small').textContent=chainTokens?'onchain':'demo';
+}
+const store={mem:{},get(k){try{return localStorage.getItem(k)}catch(e){return this.mem[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){this.mem[k]=v}}};
+const bump=k=>{store.set(k,(+store.get(k)||0)+1)};
+const showCounters=()=>{$('cVaults').textContent=store.get('hl_vaults')||0;$('cReleases').textContent=store.get('hl_releases')||0};
+showCounters();
+async function chainCounters(){
+  if(!hasContracts())return;
+  try{
+    const rpc='https://base-sepolia-rpc.publicnode.com';
+    const call=(method,params)=>fetch(rpc,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}).then(r=>r.json()).then(d=>d.result);
+    const next=await call('eth_call',[{to:CONTRACTS.heirloom,data:'0x12ac1763'},'latest']);
+    if(next){$('cVaults').textContent=Math.max(0,Number(BigInt(next))-1);$('cVaultsT').textContent='Vaults onchain'}
+    const logs=await call('eth_getLogs',[{address:CONTRACTS.heirloom,fromBlock:'0x41cec88',toBlock:'latest',topics:['0xfbfcd3adfd42f29d6afa8dc5232ba0871e1bbda1cfffcc77198531f1cf37315b']}]);
+    if(Array.isArray(logs)){$('cReleases').textContent=logs.length;$('cReleasesT').textContent='Releases onchain'}
+  }catch(e){$('cVaultsT').textContent='Demo vaults';$('cReleasesT').textContent='Demo releases';showCounters()}
+}
+chainCounters();
+
+fetch('https://api.coinbase.com/v1/tokenized-stocks').then(r=>r.json()).then(d=>{
+  const toks=d.tokens||[];
+  $('stockCount').textContent=toks.length+'+';
+  const pick=toks.filter(t=>['NVDAc','AAPLc','TSLAc','GOOGLc','MSFTc','METAc'].includes(t.symbol));
+  const show=pick.concat(toks.filter(t=>!pick.includes(t))).slice(0,6);
+  $('stockStrip').innerHTML=show.map(t=>'<span class="chip">'+t.symbol+'</span>').join('');
+}).catch(()=>{$('stockCount').textContent='...';$('stockStrip').innerHTML='<span class="chip">NVDAc</span><span class="chip">AAPLc</span><span class="chip">TSLAc</span>'});
+
+let faucetTimer=null;
+$('faucetBtn').addEventListener('click',async()=>{
+  if(isOnchain()){await chainFaucet();return}
+  wallet.tNVDA+=100;wallet.tAAPL+=100;renderBal();
+  const note=$('faucetNote');
+  note.textContent=activeAddr&&!hasContracts()?'Added 100 tNVDA + 100 tAAPL. Demo. Connect a wallet for the real onchain faucet.':'Added 100 tNVDA + 100 tAAPL to your wallet. Demo test stocks.';
+  note.classList.remove('hidden');
+  const btn=$('faucetBtn');btn.textContent='Added. Tap again for more';
+  clearTimeout(faucetTimer);
+  faucetTimer=setTimeout(()=>{btn.textContent='Get free test stocks'},2600);
+  log('Faucet: +100 tNVDA, +100 tAAPL. Test tokens.','ok');
+});
+$('tabWallet').onclick=()=>{$('tabWallet').classList.add('on');$('tabGuided').classList.remove('on');$('walletPane').classList.remove('hidden');$('guidedPane').classList.add('hidden')};
+$('tabGuided').onclick=()=>{$('tabGuided').classList.add('on');$('tabWallet').classList.remove('on');$('guidedPane').classList.remove('hidden');$('walletPane').classList.add('hidden')};
+$('makeHeirBtn').onclick=()=>{
+  const a=new Uint8Array(20);crypto.getRandomValues(a);
+  guidedHeir='0x'+[...a].map(b=>b.toString(16).padStart(2,'0')).join('');
+  $('heirWalletPill').textContent='Heir wallet '+short(guidedHeir)+' (demo)';
+  $('heirWalletPill').classList.remove('hidden');
+  log('Heir wallet created '+short(guidedHeir)+'. No seed phrase. Demo only.');
+};
+
+$('createBtn').onclick=async()=>{
+  if(isOnchain()){await chainCreate();return}
+  const guided=!$('guidedPane').classList.contains('hidden');
+  const heir=guided?guidedHeir:$('heirAddr').value.trim();
+  if(!heir||!/^0x[0-9a-fA-F]{40}$/.test(heir)){log('Add a valid heir wallet first.','warn');return}
+  const guardian=$('guardianAddr').value.trim()||null;
+  const unlock=$('unlockDate').value?Math.floor(new Date($('unlockDate').value).getTime()/1000):0;
+  vault={heir,guardian,unlock,interval:+$('intervalSel').value,grace:+$('graceSel').value,
+    last:nowS(),bal:{tNVDA:0,tAAPL:0},escrow:{tNVDA:0,tAAPL:0},deposited:{tNVDA:0,tAAPL:0},
+    released:false,closed:false,
+    heirName:$('heirName').value.trim(),heirContact:$('heirContact').value.trim(),heirMessage:$('heirMessage').value.trim()};
+  $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');
+  $('heirView').classList.add('hidden');
+  $('depositBtn').disabled=false;
+  bump('hl_vaults');showCounters();chainCounters();
+  log('Vault created. Heir '+short(heir)+'.','ok');
+  renderVault();renderBal();
+};
+$('depositBtn').onclick=async()=>{
+  if(isOnchain()){await chainDeposit();return}
+  if(!vault||vault.released||vault.closed)return;
+  if(wallet.tNVDA<40||wallet.tAAPL<25){log('Not enough test stocks. Use the faucet.','warn');return}
+  wallet.tNVDA-=40;wallet.tAAPL-=25;
+  vault.bal.tNVDA+=40;vault.bal.tAAPL+=25;
+  vault.deposited.tNVDA+=40;vault.deposited.tAAPL+=25;
+  log('Deposited 40 tNVDA + 25 tAAPL.','ok');
+  renderVault();renderBal();
+};
+$('heartbeatBtn').onclick=async()=>{
+  if(isOnchain()){await chainHeartbeat();return}
+  if(!vault||vault.released||vault.closed)return;
+  if(nowS()>=vault.last+vault.interval+vault.grace){log('Too late. Grace has ended.','warn');return}
+  vault.last=nowS();log('Checked in. Timer reset.','ok');renderVault();
+};
+$('withdrawBtn').onclick=async()=>{
+  if(isOnchain()){await chainWithdraw();return}
+  if(!vault||vault.released||vault.closed)return;
+  if(nowS()>=vault.last+vault.interval+vault.grace){log('Too late. Grace has ended.','warn');return}
+  wallet.tNVDA+=vault.bal.tNVDA;wallet.tAAPL+=vault.bal.tAAPL;
+  vault.bal={tNVDA:0,tAAPL:0};vault.closed=true;
+  log('Withdrawn. Vault closed.','ok');
+  renderVault();renderBal();
+};
+function doRelease(by){
+  if(!vault||vault.released||vault.closed)return;
+  const at=vault.last+vault.interval+vault.grace;
+  if(nowS()<at){log('Too early. Releases '+fmtDate(at)+'.','warn');return}
+  vault.released=true;
+  const toEscrow=!!(vault.guardian&&nowS()<vault.unlock);
+  if(toEscrow)vault.escrow={...vault.bal};
+  vault.bal={tNVDA:0,tAAPL:0};
+  bump('hl_releases');showCounters();chainCounters();
+  log('Released by '+by+'. Sent to heir '+short(vault.heir)+'.','ok');
+  showHeirView(toEscrow);renderVault();renderBal();
+}
+$('releaseBtn').onclick=async()=>{if(isOnchain()){await chainRelease();return}doRelease('you, pressing release')};
+$('shareBtn').onclick=async()=>{
+  if(!vault)return;
+  const state=btoa(JSON.stringify({heir:vault.heir,bal:vault.deposited,released:vault.released,msg:vault.heirMessage||''}));
+  const url=location.origin+location.pathname+'#vault='+state;
+  try{await navigator.clipboard.writeText(url);$('sharePill').classList.remove('hidden')}catch(e){log('Share link: '+url)}
+};
+function showHeirView(toEscrow){
+  $('heirView').classList.remove('hidden');
+  $('heirMsg').textContent=vault.heirMessage||'Someone who cared about you set this aside for you. It is yours now.';
+  const got=toEscrow?vault.escrow:vault.deposited;
+  $('heirGot').textContent=got.tNVDA+' tNVDA + '+got.tAAPL+' tAAPL';
+  if(toEscrow){$('escrowRow').classList.remove('hidden');$('escrowUntil').textContent='Until '+fmtDate(vault.unlock)+', or guardian approval'}
+  const contact=vault.heirContact||'the heir';
+  $('notifyNote').textContent='Demo: no message sent. Real message to '+contact+': "Someone left something for you. Open this link when you are ready."';
+  $('heirView').scrollIntoView({behavior:'smooth'});
+}
+$('keepBtn').onclick=()=>log('Heir kept it invested.','ok');
+$('cashBtn').onclick=()=>$('cashNote').classList.remove('hidden');
+
+function renderVault(){
+  if(!vault)return;
+  const now=nowS(),dl=vault.last+vault.interval,rel=dl+vault.grace;
+  let st='Active',cls='pill green';
+  if(vault.closed){st='Closed';cls='pill grey'}
+  else if(vault.released){st='Released';cls='pill grey'}
+  else if(now>=rel){st='Releasing';cls='pill amber'}
+  else if(now>=dl){st='Grace period';cls='pill amber'}
+  const pill=$('vStatus');pill.textContent=st;pill.className=cls;
+  $('vInside').textContent=vault.bal.tNVDA+' tNVDA, '+vault.bal.tAAPL+' tAAPL';
+  $('vHeir').textContent=short(vault.heir);
+  $('vDeadline').textContent=fmtDate(dl);
+  $('vRelease').textContent=fmtDate(rel);
+  $('vCount').textContent=vault.released||vault.closed?'0':fmtT(rel-now);
+}
+setInterval(()=>{
+  if(!vault||vault.released||vault.closed)return;
+  renderVault();
+  if(!isOnchain()&&nowS()>=vault.last+vault.interval+vault.grace)doRelease('the keeper, automatically');
+},500);
+
+
+// Onchain path. Active when a wallet is connected on Base Sepolia and
+// contract addresses exist (wired in, saved after browser deploy, or in
+// the ?contracts= link). Otherwise the labelled demo above runs.
+const HEIR_ABI=['function createVault(address,uint64,uint64) returns (uint256)','function createVaultWithGuardian(address,address,uint64,uint64,uint64) returns (uint256)','function deposit(uint256,address,uint256)','function heartbeat(uint256)','function closeVault(uint256)','function release(uint256)','function vaultsOfOwner(address) view returns (uint256[])','function balanceOf(uint256,address) view returns (uint256)','function nextVaultId() view returns (uint256)'];
+const TOKEN_ABI=['function faucet()','function balanceOf(address) view returns (uint256)','function approve(address,uint256) returns (bool)','function decimals() view returns (uint8)'];
+const HEIR_BYTECODE='0x608060405260015f556001600855348015610018575f80fd5b50611eac806100265f395ff3fe608060405234801561000f575f80fd5b506004361061016d575f3560e01c80636e029ad1116100d9578063a871637311610093578063c40dc8ec1161006e578063c40dc8ec146103ce578063c8d8f426146103e1578063e63697c8146103f4578063efe060d314610407575f80fd5b8063a871637314610388578063b100b238146103a8578063bc157ac1146103bb575f80fd5b80636e029ad1146102a9578063726a5497146102bc57806383519a92146102cf5780639403b634146102e25780639adf1331146103625780639e75d1fd14610375575f80fd5b80633656eec21161012a5780633656eec21461020c57806337bdc99b1461024157806342d21ef7146102545780634c49fab8146102795780635772a986146102835780636be925c114610296575f80fd5b80630dbf05e414610171578063113033111461018657806312ac1763146101ac5780632c957688146101b45780632dc93ebf146101d6578063360c3288146101f9575b5f80fd5b61018461017f366004611be2565b610427565b005b610199610194366004611be2565b6104d9565b6040519081526020015b60405180910390f35b6101995f5481565b6101be62ed4e0081565b6040516001600160401b0390911681526020016101a3565b6101e96101e4366004611c0c565b610502565b60405190151581526020016101a3565b610184610207366004611c0c565b61055c565b61019961021a366004611be2565b5f9182526003602090815260408084206001600160a01b0393909316845291905290205490565b61018461024f366004611c0c565b610805565b610267610262366004611c0c565b610bab565b60405160ff90911681526020016101a3565b6101be62278d0081565b610199610291366004611c39565b610c3d565b6101be6102a4366004611c0c565b610c7c565b6101846102b7366004611c0c565b610cc7565b6101846102ca366004611c9a565b610d68565b6101846102dd366004611c0c565b610e05565b6102f56102f0366004611c0c565b610eb0565b604080516001600160a01b039b8c168152998b1660208b015297909916968801969096526001600160401b039485166060880152928416608087015290831660a086015290911660c0840152151560e08301521515610100820152901515610120820152610140016101a3565b610199610370366004611cd3565b610f4e565b610184610383366004611be2565b610f64565b61039b610396366004611cfc565b61119a565b6040516101a39190611d15565b61039b6103b6366004611cfc565b611203565b6101846103c9366004611d58565b61126a565b6101be6103dc366004611c0c565b61148a565b6101996103ef366004611cfc565b6114c7565b610184610402366004611d58565b6114db565b61041a610415366004611c0c565b611677565b6040516101a39190611d8a565b5f610431836116e9565b905061043c8161177f565b6001600160a01b0382166104635760405163d92e233d60e01b815260040160405180910390fd5b600180820180546001600160a01b038581166001600160a01b0319831681179093555f8381526007602090815260408083208054978801815583529082209095018890559351911692839187917f85898b1ae363c1cee6a62578e9897586a092d731252b85f4aa8c4b482243a91191a450505050565b5f8281526004602090815260408083206001600160a01b03851684529091529020545b92915050565b5f8061050d836117e6565b6003810154909150600160c01b900460ff1615801561053857506003810154600160c81b900460ff16155b8015610555575061054883610c7c565b6001600160401b03164210155b9392505050565b60085460011461057f5760405163769dd35360e11b815260040160405180910390fd5b60026008555f61058e826116e9565b90506105998161177f565b60038101805460ff60c81b1916600160c81b1790555f8281526002602090815260408083208054825181850281018501909352808352919290919083018282801561060b57602002820191905f5260205f20905b81546001600160a01b031681526001909101906020018083116105ed575b505050505090505f5b81518110156107d0575f8481526003602052604081208351829085908590811061064057610640611dca565b60200260200101516001600160a01b03166001600160a01b031681526020019081526020015f205490505f8111156107c7575f8581526003602052604081208451829086908690811061069557610695611dca565b60200260200101516001600160a01b03166001600160a01b031681526020019081526020015f20819055508282815181106106d2576106d2611dca565b602090810291909101015160405163a9059cbb60e01b8152336004820152602481018390526001600160a01b039091169063a9059cbb906044016020604051808303815f875af1158015610728573d5f803e3d5ffd5b505050506040513d601f19601f8201168201806040525081019061074c9190611dde565b610769576040516312171d8360e31b815260040160405180910390fd5b82828151811061077b5761077b611dca565b60200260200101516001600160a01b0316857fcf7d23a3cbe4e8b36ff82fd1b05b1b17373dc7804b4ebbd6e2356716ef202372836040516107be91815260200190565b60405180910390a35b50600101610614565b5060405183907f4ef41257ba66fe15e89bff4221410f2c2a555d82f884ca0b3b29898d28635a8f905f90a25050600160085550565b6008546001146108285760405163769dd35360e11b815260040160405180910390fd5b60026008555f610837826117e6565b6003810154909150600160c01b900460ff1615610867576040516331da482760e11b815260040160405180910390fd5b6003810154600160c81b900460ff161561089457604051634d65bf2960e11b815260040160405180910390fd5b5f61089e83610c7c565b9050806001600160401b03164210156108d9576040516305bff0bf60e31b81526001600160401b038216600482015260240160405180910390fd5b60038201805460ff60c01b1916600160c01b17905560028201545f906001600160a01b03161580159061091f57506003830154600160801b90046001600160401b031642105b5f8581526002602090815260408083208054825181850281018501909352808352949550929390929183018282801561097f57602002820191905f5260205f20905b81546001600160a01b03168152600190910190602001808311610961575b505050505090505f5b8151811015610b56575f868152600360205260408120835182908590859081106109b4576109b4611dca565b60200260200101516001600160a01b03166001600160a01b031681526020019081526020015f205490505f811115610b4d575f87815260036020526040812084518290869086908110610a0957610a09611dca565b60200260200101516001600160a01b03166001600160a01b031681526020019081526020015f20819055508315610a9e575f8781526004602052604081208451839290869086908110610a5e57610a5e611dca565b60200260200101516001600160a01b03166001600160a01b031681526020019081526020015f205f828254610a939190611e11565b90915550610b4d9050565b828281518110610ab057610ab0611dca565b6020908102919091010151600187015460405163a9059cbb60e01b81526001600160a01b0391821660048201526024810184905291169063a9059cbb906044016020604051808303815f875af1158015610b0c573d5f803e3d5ffd5b505050506040513d601f19601f82011682018060405250810190610b309190611dde565b610b4d576040516312171d8360e31b815260040160405180910390fd5b50600101610988565b506001840154604051831515815233916001600160a01b03169087907ffbfcd3adfd42f29d6afa8dc5232ba0871e1bbda1cfffcc77198531f1cf37315b9060200160405180910390a450506001600855505050565b5f80610bb6836117e6565b6003810154909150600160c81b900460ff1615610bd65750600492915050565b6003810154600160c01b900460ff1615610bf35750600392915050565b610bfc83610c7c565b6001600160401b03164210610c145750600292915050565b610c1d8361148a565b6001600160401b03164210610c355750600192915050565b505f92915050565b5f6001600160a01b038516610c655760405163d92e233d60e01b815260040160405180910390fd5b610c72868686868661181b565b9695505050505050565b5f80610c87836117e6565b600381015460028201549192506001600160401b0380821692610cbd92600160a01b909104821691600160401b90910416611e24565b6105559190611e24565b5f610cd1826116e9565b9050610cdc8161177f565b6003810180546fffffffffffffffff00000000000000001916600160401b426001600160401b039081168202929092179283905584927f0c422ded73298a4671be37b583339102cdcfeef4568356585e29850ff73bd29f9291900416610d418361148a565b604080516001600160401b0393841681529290911660208301520160405180910390a25050565b5f610d72846116e9565b9050610d7d8161177f565b6002810180546001600160a01b0319166001600160a01b03851690811790915560038201805467ffffffffffffffff60801b1916600160801b6001600160401b0386169081029190911790915560405190815285907f5c79641283d35a192245e5f0d4ceca34808110ef23f1afe3870e135972ff79349060200160405180910390a350505050565b5f610e0f826117e6565b6003810154909150600160c01b900460ff16610e3e576040516309316dab60e41b815260040160405180910390fd5b60028101546001600160a01b03163314610e6b576040516377b6878160e11b815260040160405180910390fd5b60038101805460ff60d01b1916600160d01b179055604051339083907f79fabecec253afacf6f463953c9593ed9a5a910b601f3bfd30be8e404c45f1ab905f90a35050565b5f805f805f805f805f805f610ec48c6117e6565b8054600182015460028301546003909301546001600160a01b039283169e509082169c509082169a506001600160401b03600160a01b909204821699508082169850600160401b810482169750600160801b8104909116955060ff600160c01b820481169550600160c81b820481169450600160d01b909104169150509193959799509193959799565b5f610f5c845f85855f61181b565b949350505050565b600854600114610f875760405163769dd35360e11b815260040160405180910390fd5b60026008555f610f96836117e6565b6003810154909150600160c01b900460ff16610fc5576040516309316dab60e41b815260040160405180910390fd5b60018101546001600160a01b03163314610ff2576040516308419e5560e41b815260040160405180910390fd5b60028101546001600160a01b03161580159061102157506003810154600160801b90046001600160401b031642105b801561103957506003810154600160d01b900460ff16155b15611057576040516302c8d80d60e61b815260040160405180910390fd5b5f8381526004602090815260408083206001600160a01b03861684529091528120549081900361109a57604051631e9acf1760e31b815260040160405180910390fd5b5f8481526004602081815260408084206001600160a01b038816808652925280842093909355915163a9059cbb60e01b815233918101919091526024810183905263a9059cbb906044016020604051808303815f875af1158015611100573d5f803e3d5ffd5b505050506040513d601f19601f820116820180604052508101906111249190611dde565b611141576040516312171d8360e31b815260040160405180910390fd5b826001600160a01b0316336001600160a01b0316857fde507705219bbf8e56acec787caadd9d0433796e6dfe633d48bdbfb387818f948460405161118791815260200190565b60405180910390a4505060016008555050565b6001600160a01b0381165f908152600660209081526040918290208054835181840281018401909452808452606093928301828280156111f757602002820191905f5260205f20905b8154815260200190600101908083116111e3575b50505050509050919050565b6001600160a01b0381165f908152600760209081526040918290208054835181840281018401909452808452606093928301828280156111f757602002820191905f5260205f20908154815260200190600101908083116111e35750505050509050919050565b60085460011461128d5760405163769dd35360e11b815260040160405180910390fd5b60026008555f61129c846116e9565b90506112a78161177f565b6001600160a01b0383166112ce5760405163d92e233d60e01b815260040160405180910390fd5b815f036112ee57604051631f2a200560e01b815260040160405180910390fd5b5f8481526005602090815260408083206001600160a01b038716845290915290205460ff16611374575f8481526005602090815260408083206001600160a01b038716808552908352818420805460ff19166001908117909155888552600284529184208054928301815584529190922090910180546001600160a01b03191690911790555b5f8481526003602090815260408083206001600160a01b0387168452909152812080548492906113a5908490611e11565b90915550506040516323b872dd60e01b8152336004820152306024820152604481018390526001600160a01b038416906323b872dd906064016020604051808303815f875af11580156113fa573d5f803e3d5ffd5b505050506040513d601f19601f8201168201806040525081019061141e9190611dde565b61143b576040516312171d8360e31b815260040160405180910390fd5b826001600160a01b0316847f1599c0fcf897af5babc2bfcf707f5dc050f841b044d97c3251ecec35b9abf80b8460405161147791815260200190565b60405180910390a3505060016008555050565b5f80611495836117e6565b60028101546003820154919250610555916001600160401b03600160a01b909204821691600160401b90910416611e24565b5f6104fc825f62ed4e0062278d005f61181b565b6008546001146114fe5760405163769dd35360e11b815260040160405180910390fd5b60026008555f61150d846116e9565b90506115188161177f565b815f0361153857604051631f2a200560e01b815260040160405180910390fd5b5f8481526003602090815260408083206001600160a01b038716845290915290205482111561157a57604051631e9acf1760e31b815260040160405180910390fd5b5f8481526003602090815260408083206001600160a01b0387168452909152812080548492906115ab908490611e4b565b909155505060405163a9059cbb60e01b8152336004820152602481018390526001600160a01b0384169063a9059cbb906044016020604051808303815f875af11580156115fa573d5f803e3d5ffd5b505050506040513d601f19601f8201168201806040525081019061161e9190611dde565b61163b576040516312171d8360e31b815260040160405180910390fd5b826001600160a01b0316847fcf7d23a3cbe4e8b36ff82fd1b05b1b17373dc7804b4ebbd6e2356716ef2023728460405161147791815260200190565b6060611682826117e6565b505f82815260026020908152604091829020805483518184028101840190945280845290918301828280156111f757602002820191905f5260205f20905b81546001600160a01b031681526001909101906020018083116116c05750505050509050919050565b5f6116f3826117e6565b6003810154909150600160c01b900460ff1615611723576040516331da482760e11b815260040160405180910390fd5b6003810154600160c81b900460ff161561175057604051634d65bf2960e11b815260040160405180910390fd5b80546001600160a01b0316331461177a576040516330cd747160e01b815260040160405180910390fd5b919050565b600381015460028201546001600160401b03808316926117b192600160a01b9004821691600160401b90910416611e24565b6117bb9190611e24565b6001600160401b031642106117e3576040516388a3c81b60e01b815260040160405180910390fd5b50565b5f81815260016020526040902080546001600160a01b031661177a5760405163dee790fb60e01b815260040160405180910390fd5b5f6001600160a01b0386166118435760405163d92e233d60e01b815260040160405180910390fd5b836001600160401b03165f0361186c5760405163346ff60760e01b815260040160405180910390fd5b5f8054908061187a83611e5e565b919050559050604051806101400160405280336001600160a01b03168152602001876001600160a01b03168152602001866001600160a01b03168152602001856001600160401b03168152602001846001600160401b03168152602001426001600160401b03168152602001836001600160401b031681526020015f151581526020015f151581526020015f151581525060015f8381526020019081526020015f205f820151815f015f6101000a8154816001600160a01b0302191690836001600160a01b031602179055506020820151816001015f6101000a8154816001600160a01b0302191690836001600160a01b031602179055506040820151816002015f6101000a8154816001600160a01b0302191690836001600160a01b0316021790555060608201518160020160146101000a8154816001600160401b0302191690836001600160401b031602179055506080820151816003015f6101000a8154816001600160401b0302191690836001600160401b0316021790555060a08201518160030160086101000a8154816001600160401b0302191690836001600160401b0316021790555060c08201518160030160106101000a8154816001600160401b0302191690836001600160401b0316021790555060e08201518160030160186101000a81548160ff0219169083151502179055506101008201518160030160196101000a81548160ff02191690831515021790555061012082015181600301601a6101000a81548160ff02191690831515021790555090505060065f336001600160a01b03166001600160a01b031681526020019081526020015f2081908060018154018082558091505060019003905f5260205f20015f909190919091505560075f876001600160a01b03166001600160a01b031681526020019081526020015f2081908060018154018082558091505060019003905f5260205f20015f9091909190915055856001600160a01b0316336001600160a01b0316827f84ef16b8c73470116179b51c7ce450a11de2c8a4b64aa0a748323fd9364e22de88888888604051611bbb94939291906001600160a01b039490941684526001600160401b039283166020850152908216604084015216606082015260800190565b60405180910390a495945050505050565b80356001600160a01b038116811461177a575f80fd5b5f8060408385031215611bf3575f80fd5b82359150611c0360208401611bcc565b90509250929050565b5f60208284031215611c1c575f80fd5b5035919050565b80356001600160401b038116811461177a575f80fd5b5f805f805f60a08688031215611c4d575f80fd5b611c5686611bcc565b9450611c6460208701611bcc565b9350611c7260408701611c23565b9250611c8060608701611c23565b9150611c8e60808701611c23565b90509295509295909350565b5f805f60608486031215611cac575f80fd5b83359250611cbc60208501611bcc565b9150611cca60408501611c23565b90509250925092565b5f805f60608486031215611ce5575f80fd5b611cee84611bcc565b9250611cbc60208501611c23565b5f60208284031215611d0c575f80fd5b61055582611bcc565b602080825282518282018190525f9190848201906040850190845b81811015611d4c57835183529284019291840191600101611d30565b50909695505050505050565b5f805f60608486031215611d6a575f80fd5b83359250611d7a60208501611bcc565b9150604084013590509250925092565b602080825282518282018190525f9190848201906040850190845b81811015611d4c5783516001600160a01b031683529284019291840191600101611da5565b634e487b7160e01b5f52603260045260245ffd5b5f60208284031215611dee575f80fd5b81518015158114610555575f80fd5b634e487b7160e01b5f52601160045260245ffd5b808201808211156104fc576104fc611dfd565b6001600160401b03818116838216019080821115611e4457611e44611dfd565b5092915050565b818103818111156104fc576104fc611dfd565b5f60018201611e6f57611e6f611dfd565b506001019056fea2646970667358221220aba41a0ad3e66f1179a68170f7d6f32384e5364c339979531aefc55149d3df1564736f6c63430008180033';
+const MOCK_BYTECODE='0x608060405234801562000010575f80fd5b5060405162000a5338038062000a53833981016040819052620000339162000119565b5f62000040838262000209565b5060016200004f828262000209565b505050620002d5565b634e487b7160e01b5f52604160045260245ffd5b5f82601f8301126200007c575f80fd5b81516001600160401b038082111562000099576200009962000058565b604051601f8301601f19908116603f01168101908282118183101715620000c457620000c462000058565b8160405283815260209250866020858801011115620000e1575f80fd5b5f91505b83821015620001045785820183015181830184015290820190620000e5565b5f602085830101528094505050505092915050565b5f80604083850312156200012b575f80fd5b82516001600160401b038082111562000142575f80fd5b62000150868387016200006c565b9350602085015191508082111562000166575f80fd5b5062000175858286016200006c565b9150509250929050565b600181811c908216806200019457607f821691505b602082108103620001b357634e487b7160e01b5f52602260045260245ffd5b50919050565b601f8211156200020457805f5260205f20601f840160051c81016020851015620001e05750805b601f840160051c820191505b8181101562000201575f8155600101620001ec565b50505b505050565b81516001600160401b0381111562000225576200022562000058565b6200023d816200023684546200017f565b84620001b9565b602080601f83116001811462000273575f84156200025b5750858301515b5f19600386901b1c1916600185901b178555620002cd565b5f85815260208120601f198616915b82811015620002a35788860151825594840194600190910190840162000282565b5085821015620002c157878501515f19600388901b60f8161c191681555b505060018460011b0185555b505050505050565b61077080620002e35f395ff3fe608060405234801561000f575f80fd5b50600436106100cb575f3560e01c806370a082311161008857806395d89b411161006357806395d89b41146101a6578063a9059cbb146101ae578063dd62ed3e146101c1578063de5f72fd146101eb575f80fd5b806370a082311461017357806376697640146101925780637d1d5d191461019e575f80fd5b806306fdde03146100cf578063095ea7b3146100ed57806318160ddd1461011057806323b872dd146101275780632681616e1461013a578063313ce56714610159575b5f80fd5b6100d76101f5565b6040516100e491906105af565b60405180910390f35b6101006100fb366004610616565b610280565b60405190151581526020016100e4565b61011960025481565b6040519081526020016100e4565b61010061013536600461063e565b6102ec565b610119610148366004610677565b60056020525f908152604090205481565b610161600881565b60405160ff90911681526020016100e4565b610119610181366004610677565b60036020525f908152604090205481565b6101196402540be40081565b610119603c81565b6100d761037c565b6101006101bc366004610616565b610389565b6101196101cf366004610697565b600460209081525f928352604080842090915290825290205481565b6101f361039e565b005b5f8054610201906106c8565b80601f016020809104026020016040519081016040528092919081815260200182805461022d906106c8565b80156102785780601f1061024f57610100808354040283529160200191610278565b820191905f5260205f20905b81548152906001019060200180831161025b57829003601f168201915b505050505081565b335f8181526004602090815260408083206001600160a01b038716808552925280832085905551919290917f8c5be1e5ebec7d5bd14f71427d1e84f3dd0314c0f7b2291e5b200ac8c7c3b925906102da9086815260200190565b60405180910390a35060015b92915050565b6001600160a01b0383165f90815260046020908152604080832033845290915281205482811015610330576040516313be252b60e01b815260040160405180910390fd5b5f198114610366576103428382610714565b6001600160a01b0386165f9081526004602090815260408083203384529091529020555b6103718585856104cb565b506001949350505050565b60018054610201906106c8565b5f6103953384846104cb565b50600192915050565b335f908152600560205260408120546103b990603c90610727565b335f90815260056020526040902054909150158015906103d857508042105b156103fd576040516312272bab60e01b81526004810182905260240160405180910390fd5b335f908152600560205260408120429055600280546402540be4009290610425908490610727565b9091555050335f90815260036020526040812080546402540be400929061044d908490610727565b90915550506040516402540be400815233905f907fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef9060200160405180910390a36040516402540be400815233907f5d4f415c63cd8a5874d9d291cdd64cec37e5dc236d90d659c958d109d78074b39060200160405180910390a250565b6001600160a01b0383165f9081526003602052604090205481111561050357604051631e9acf1760e31b815260040160405180910390fd5b6001600160a01b0383165f908152600360205260408120805483929061052a908490610714565b90915550506001600160a01b0382165f9081526003602052604081208054839290610556908490610727565b92505081905550816001600160a01b0316836001600160a01b03167fddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef836040516105a291815260200190565b60405180910390a3505050565b5f602080835283518060208501525f5b818110156105db578581018301518582016040015282016105bf565b505f604082860101526040601f19601f8301168501019250505092915050565b80356001600160a01b0381168114610611575f80fd5b919050565b5f8060408385031215610627575f80fd5b610630836105fb565b946020939093013593505050565b5f805f60608486031215610650575f80fd5b610659846105fb565b9250610667602085016105fb565b9150604084013590509250925092565b5f60208284031215610687575f80fd5b610690826105fb565b9392505050565b5f80604083850312156106a8575f80fd5b6106b1836105fb565b91506106bf602084016105fb565b90509250929050565b600181811c908216806106dc57607f821691505b6020821081036106fa57634e487b7160e01b5f52602260045260245ffd5b50919050565b634e487b7160e01b5f52601160045260245ffd5b818103818111156102e6576102e6610700565b808201808211156102e6576102e661070056fea264697066735822122005544f9a2ecda4cdf67e12f5f6ee786c6d72a584928ca17cf87126c0b2c7fdc764736f6c63430008180033';
+let ethersLib=null;
+async function loadEthers(){
+  if(ethersLib)return ethersLib;
+  ethersLib=await import('https://cdn.jsdelivr.net/npm/ethers@6.13.4/+esm');
+  return ethersLib;
+}
+function isOnchain(){return !!(activeAddr&&activeProvider&&hasContracts()&&chainOk)}
+let chainOk=false;
+function fmtEth(weiHex){
+  try{
+    const wei=BigInt(weiHex);const whole=wei/10n**18n;const frac=(wei%10n**18n).toString().padStart(18,'0').slice(0,6).replace(/0+$/,'');
+    return whole.toString()+(frac?'.'+frac:'')+' ETH';
+  }catch(e){return '...'}
+}
+async function refreshEth(){
+  if(!activeAddr||!activeProvider)return;
+  try{
+    const bal=await activeProvider.request({method:'eth_getBalance',params:[activeAddr,'latest']});
+    chainEth=bal;$('balETH').textContent=fmtEth(bal);
+  }catch(e){
+    try{
+      const r=await fetch('https://sepolia.base.org',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method:'eth_getBalance',params:[activeAddr,'latest']})});
+      const d=await r.json();chainEth=d.result;$('balETH').textContent=fmtEth(d.result);
+    }catch(e2){$('balETH').textContent='...'}
+  }
+}
+async function refreshTokens(){
+  if(!isOnchain()){chainTokens=null;renderBal();return}
+  try{
+    // Raw eth_call balanceOf, no CDN dependency for balance reads.
+    const data='0x70a08231'+activeAddr.slice(2).toLowerCase().padStart(64,'0');
+    const call=to=>activeProvider.request({method:'eth_call',params:[{to,data},'latest']});
+    const [b1,b2]=await Promise.all([call(CONTRACTS.tNVDA),call(CONTRACTS.tAAPL)]);
+    chainTokens={tNVDA:Number(BigInt(b1))/1e8,tAAPL:Number(BigInt(b2))/1e8};
+  }catch(e){chainTokens=null}
+  renderBal();
+}
+function refreshWalletUI(){
+  const on=!!activeAddr;
+  $('ethRow').classList.toggle('hidden',!on);
+  $('addrRow').classList.toggle('hidden',!on);
+  if(on)$('balAddr').textContent=short(activeAddr);
+  $('modePill').textContent=!on?'Demo':(chainOk?'Base Sepolia':'Wrong network');
+  $('deployCard').classList.toggle('hidden',!(on&&chainOk&&!hasContracts()));
+}
+async function afterConnect(){
+  refreshWalletUI();await refreshEth();await refreshTokens();refreshWalletUI();
+  clearInterval(ethTimer);ethTimer=setInterval(()=>{refreshEth()},15000);
+}
+async function signerContracts(){
+  const ethers=await loadEthers();
+  const bp=new ethers.BrowserProvider(activeProvider);
+  const signer=await bp.getSigner();
+  return {ethers,signer,
+    heir:new ethers.Contract(CONTRACTS.heirloom,HEIR_ABI,signer),
+    nv:new ethers.Contract(CONTRACTS.tNVDA,TOKEN_ABI,signer),
+    aa:new ethers.Contract(CONTRACTS.tAAPL,TOKEN_ABI,signer)};
+}
+const txNote=(label,hash)=>{const n=$('faucetNote');n.classList.remove('hidden');n.innerHTML=label+' <a href="https://sepolia.basescan.org/tx/'+hash+'" target="_blank" rel="noopener" style="color:#0052ff">View tx</a>';log(label+' '+hash.slice(0,10)+'...','ok')};
+async function chainFaucet(){
+  const btn=$('faucetBtn');btn.disabled=true;btn.textContent='Minting...';
+  try{
+    const {nv,aa}=await signerContracts();
+    let tx=await nv.faucet();await tx.wait();txNote('Minted 100 tNVDA onchain.',tx.hash);
+    tx=await aa.faucet();await tx.wait();txNote('Minted 100 tAAPL onchain.',tx.hash);
+    btn.textContent='Added. Tap again for more';
+  }catch(e){log('Faucet failed. '+(e.shortMessage||e.message||''),'warn');btn.textContent='Get free test stocks'}
+  btn.disabled=false;await refreshEth();await refreshTokens();
+}
+async function chainCreate(){
+  const guided=!$('guidedPane').classList.contains('hidden');
+  const heir=guided?guidedHeir:$('heirAddr').value.trim();
+  if(!heir||!/^0x[0-9a-fA-F]{40}$/.test(heir)){log('Add a valid heir wallet first.','warn');return}
+  try{
+    const {heir:hc}=await signerContracts();
+    const interval=+$('intervalSel').value,grace=+$('graceSel').value;
+    const guardian=$('guardianAddr').value.trim();
+    const unlock=$('unlockDate').value?Math.floor(new Date($('unlockDate').value).getTime()/1000):0;
+    let tx;
+    if(guardian&&unlock)tx=await hc.createVaultWithGuardian(heir,guardian,interval,grace,unlock);
+    else tx=await hc.createVault(heir,interval,grace);
+    await tx.wait();
+    const ids=await hc.vaultsOfOwner(activeAddr);
+    onchainVaultId=ids[ids.length-1];
+    vault={heir,guardian:guardian||null,unlock,interval,grace,last:nowS(),bal:{tNVDA:0,tAAPL:0},escrow:{tNVDA:0,tAAPL:0},deposited:{tNVDA:0,tAAPL:0},released:false,closed:false,heirName:$('heirName').value.trim(),heirContact:$('heirContact').value.trim(),heirMessage:$('heirMessage').value.trim()};
+    $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');$('heirView').classList.add('hidden');
+    $('depositBtn').disabled=false;bump('hl_vaults');showCounters();chainCounters();
+    txNote('Vault '+onchainVaultId.toString()+' created onchain.',tx.hash);
+    renderVault();renderBal();
+  }catch(e){log('Create failed. '+(e.shortMessage||e.message||''),'warn')}
+  await refreshEth();
+}
+async function chainDeposit(){
+  if(onchainVaultId==null){log('Create a vault first.','warn');return}
+  try{
+    const {heir:hc,nv,aa}=await signerContracts();
+    let tx=await nv.approve(CONTRACTS.heirloom,40n*10n**8n);await tx.wait();
+    tx=await hc.deposit(onchainVaultId,CONTRACTS.tNVDA,40n*10n**8n);await tx.wait();
+    tx=await aa.approve(CONTRACTS.heirloom,25n*10n**8n);await tx.wait();
+    tx=await hc.deposit(onchainVaultId,CONTRACTS.tAAPL,25n*10n**8n);await tx.wait();
+    vault.bal.tNVDA+=40;vault.bal.tAAPL+=25;vault.deposited.tNVDA+=40;vault.deposited.tAAPL+=25;
+    txNote('Deposited onchain.',tx.hash);renderVault();
+  }catch(e){log('Deposit failed. '+(e.shortMessage||e.message||''),'warn')}
+  await refreshEth();await refreshTokens();
+}
+async function chainHeartbeat(){
+  if(onchainVaultId==null)return;
+  try{const {heir:hc}=await signerContracts();const tx=await hc.heartbeat(onchainVaultId);await tx.wait();vault.last=nowS();txNote('Checked in onchain.',tx.hash);renderVault()}
+  catch(e){log('Heartbeat failed. '+(e.shortMessage||e.message||''),'warn')}
+  await refreshEth();
+}
+async function chainWithdraw(){
+  if(onchainVaultId==null)return;
+  try{const {heir:hc}=await signerContracts();const tx=await hc.closeVault(onchainVaultId);await tx.wait();vault.bal={tNVDA:0,tAAPL:0};vault.closed=true;txNote('Withdrawn onchain. Vault closed.',tx.hash);renderVault()}
+  catch(e){log('Withdraw failed. '+(e.shortMessage||e.message||''),'warn')}
+  await refreshEth();await refreshTokens();
+}
+async function chainRelease(){
+  if(onchainVaultId==null)return;
+  try{
+    const {heir:hc}=await signerContracts();const tx=await hc.release(onchainVaultId);await tx.wait();
+    vault.released=true;const toEscrow=!!(vault.guardian&&nowS()<vault.unlock);
+    if(toEscrow)vault.escrow={...vault.bal};
+    vault.bal={tNVDA:0,tAAPL:0};bump('hl_releases');showCounters();chainCounters();
+    txNote('Released onchain to the heir.',tx.hash);showHeirView(toEscrow);renderVault();
+  }catch(e){log('Release failed. Too early, or already done.','warn')}
+  await refreshEth();await refreshTokens();
+}
+$('deployBtn').onclick=async()=>{
+  if(hasContracts()||!activeAddr)return;
+  const btn=$('deployBtn'),note=$('deployNote');
+  btn.disabled=true;btn.textContent='Deploying...';note.classList.remove('hidden');
+  note.textContent='Sign each deployment in your wallet. Testnet only.';
+  try{
+    const ethers=await loadEthers();
+    const bp=new ethers.BrowserProvider(activeProvider);
+    const signer=await bp.getSigner();
+    const heirF=new ethers.ContractFactory(HEIR_ABI,HEIR_BYTECODE,signer);
+    const heirC=await heirF.deploy();await heirC.waitForDeployment();
+    const mockF=new ethers.ContractFactory(['constructor(string,string)'],MOCK_BYTECODE,signer);
+    const nvC=await mockF.deploy('Test NVIDIA Stock (test token)','tNVDA');await nvC.waitForDeployment();
+    const aaC=await mockF.deploy('Test Apple Stock (test token)','tAAPL');await aaC.waitForDeployment();
+    CONTRACTS={heirloom:await heirC.getAddress(),tNVDA:await nvC.getAddress(),tAAPL:await aaC.getAddress()};
+    try{localStorage.setItem('hl_contracts',JSON.stringify(CONTRACTS))}catch(e){}
+    const url=location.origin+location.pathname+'?contracts='+CONTRACTS.heirloom+','+CONTRACTS.tNVDA+','+CONTRACTS.tAAPL;
+    history.replaceState(null,'',url);
+    note.innerHTML='Live on Base Sepolia. Share this link so others use the same contracts: <a href="'+url+'" style="color:#0052ff;word-break:break-all">'+url+'</a>';
+    log('Contracts deployed on Base Sepolia.','ok');
+    btn.textContent='Contracts live';
+    await afterConnect();
+  }catch(e){
+    note.textContent='Deploy failed. '+(e.shortMessage||e.message||'Check your Sepolia ETH balance.');
+    btn.disabled=false;btn.textContent='Deploy test contracts';
+  }
+};
+
+
+// Wallet connect. EIP-6963 discovery, window.ethereum, Coinbase Wallet SDK for mobile.
+const SEPOLIA={chainId:'0x14a34',chainName:'Base Sepolia',nativeCurrency:{name:'Ether',symbol:'ETH',decimals:18},rpcUrls:['https://sepolia.base.org'],blockExplorerUrls:['https://sepolia.basescan.org']};
+const discovered=new Map();
+window.addEventListener('eip6963:announceProvider',e=>{
+  const d=e.detail;if(d&&d.info&&d.provider)discovered.set(d.info.uuid,d);
+});
+window.dispatchEvent(new Event('eip6963:requestProvider'));
+let activeProvider=null,activeAddr=null,lastTry=null;
+const wmsg=(t,ok)=>{const el=$('walletMsg');el.textContent=t;el.className='wmsg'+(ok?' ok':'');el.classList.remove('hidden')};
+function openSheet(){$('walletScrim').classList.add('open');renderWalletOpts()}
+function closeSheet(){$('walletScrim').classList.remove('open')}
+$('walletClose').onclick=closeSheet;
+$('walletScrim').addEventListener('click',e=>{if(e.target===$('walletScrim'))closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+$('walletRetry').onclick=()=>{if(lastTry)lastTry()};
+function optBtn(iconHTML,name,sub,fn){
+  const b=document.createElement('button');b.className='wopt';
+  b.innerHTML=iconHTML+'<span>'+name+'<small>'+sub+'</small></span><span class="chev">›</span>';
+  b.onclick=fn;return b;
+}
+function renderWalletOpts(){
+  const box=$('walletOpts');box.innerHTML='';
+  $('walletMsg').classList.add('hidden');$('walletRetry').classList.add('hidden');
+  if(activeAddr){
+    $('walletTitle').textContent='Wallet connected';
+    $('walletNote').textContent=short(activeAddr)+(chainOk?' on Base Sepolia. Balance '+(chainEth?fmtEth(chainEth):'...')+'.':' on the wrong network.');
+    box.appendChild(optBtn('<span class="wic"><svg width="18" height="18" viewBox="0 0 64 64"><path d="M18 50V32a14 14 0 0 1 28 0v18" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round"/><circle cx="32" cy="34" r="6" fill="#fff"/></svg></span>','Disconnect','Demo keeps working',disconnectWallet));
+    return;
+  }
+  $('walletTitle').textContent='Connect wallet';
+  $('walletNote').textContent='Base Sepolia testnet. Demo works without a wallet.';
+  const list=[...discovered.values()];
+  list.forEach(d=>{
+    const icon=d.info.icon?'<img src="'+d.info.icon+'" alt="">':'<span class="wic">W</span>';
+    box.appendChild(optBtn(icon,d.info.name,'In this browser',()=>connectWith(d.provider,d.info.name)));
+  });
+  if(!list.length&&window.ethereum){
+    box.appendChild(optBtn('<span class="wic">W</span>','Browser wallet','In this browser',()=>connectWith(window.ethereum,'Browser wallet')));
+  }
+  box.appendChild(optBtn('<span class="wic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2.6"/><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1.6" fill="#fff"/></svg></span>','Coinbase Wallet','Phone or smart wallet, no extension needed',connectCoinbase));
+  if(!list.length&&!window.ethereum){
+    const p=document.createElement('p');p.className='note';p.style.marginTop='14px';
+    p.textContent='No wallet in this browser. Coinbase Wallet works on your phone, or keep exploring the demo.';
+    box.appendChild(p);
+  }
+}
+async function ensureSepolia(provider){
+  const cid=await provider.request({method:'eth_chainId'});
+  if(cid===SEPOLIA.chainId)return true;
+  try{await provider.request({method:'wallet_switchEthereumChain',params:[{chainId:SEPOLIA.chainId}]})}
+  catch(e){
+    if(e&&(e.code===4902||/unrecognized|not added/i.test(e.message||''))){
+      await provider.request({method:'wallet_addEthereumChain',params:[SEPOLIA]});
+    }else throw e;
+  }
+  return (await provider.request({method:'eth_chainId'}))===SEPOLIA.chainId;
+}
+function watchProvider(provider){
+  if(!provider.on||provider.__hlWatched)return;provider.__hlWatched=true;
+  provider.on('accountsChanged',a=>{
+    if(!a||!a.length){disconnectWallet();return}
+    activeAddr=a[0];$('connectBtn').textContent=short(a[0]);afterConnect();
+  });
+  provider.on('chainChanged',cid=>{
+    chainOk=(cid===SEPOLIA.chainId);
+    if(activeAddr){afterConnect();if(!chainOk){openSheet();wmsg('Wrong network. Switch to Base Sepolia to continue.');const r=$('walletRetry');r.textContent='Switch to Base Sepolia';r.classList.remove('hidden');lastTry=async()=>{try{chainOk=await ensureSepolia(activeProvider)}catch(e){}if(chainOk){await afterConnect();closeSheet()}}}}
+  });
+}
+async function connectWith(provider,name){
+  lastTry=()=>connectWith(provider,name);
+  $('walletRetry').classList.add('hidden');
+  wmsg('Connecting to '+name+'...',true);
+  try{
+    const accts=await provider.request({method:'eth_requestAccounts'});
+    if(!accts||!accts.length)throw new Error('no account');
+    activeProvider=provider;activeAddr=accts[0];watchProvider(provider);
+    $('connectBtn').textContent=short(accts[0]);
+    const cid=await provider.request({method:'eth_chainId'});
+    chainOk=(cid===SEPOLIA.chainId);
+    if(chainOk){
+      log('Connected '+short(accts[0])+' on Base Sepolia.','ok');
+      await afterConnect();closeSheet();
+    }else{
+      await afterConnect();
+      renderWalletOpts();
+      wmsg('Wrong network. Switch to Base Sepolia to see your balance and use Heirloom.');
+      const r=$('walletRetry');r.textContent='Switch to Base Sepolia';r.classList.remove('hidden');
+      lastTry=async()=>{
+        try{chainOk=await ensureSepolia(provider)}catch(e){chainOk=false}
+        if(chainOk){log('Switched to Base Sepolia.','ok');await afterConnect();closeSheet()}
+        else{wmsg('Still on the wrong network. Switch in your wallet, then Try again.');r.textContent='Try again'}
+      };
+    }
+  }catch(e){
+    const rejected=e&&(e.code===4001||/reject|denied|cancel/i.test(e.message||''));
+    wmsg(rejected?'Connection declined. Tap Try again when ready.':'Could not connect. Check your wallet, then Try again.');
+    $('walletRetry').classList.remove('hidden');
+    log('Wallet connection failed. Demo still works.','warn');
+  }
+}
+let cbSdkPromise=null;
+function loadCoinbaseSDK(){
+  if(cbSdkPromise)return cbSdkPromise;
+  const sources=['https://esm.sh/@coinbase/wallet-sdk@4.3.0?bundle','https://cdn.jsdelivr.net/npm/@coinbase/wallet-sdk@4.3.0/+esm'];
+  cbSdkPromise=(async()=>{
+    let lastErr;
+    for(const src of sources){
+      try{
+        const mod=await import(src);
+        const factory=mod.createCoinbaseWalletSDK||(mod.default&&mod.default.createCoinbaseWalletSDK);
+        if(factory)return factory;
+      }catch(e){lastErr=e}
+    }
+    throw lastErr||new Error('sdk load failed');
+  })();
+  cbSdkPromise.catch(()=>{cbSdkPromise=null});
+  return cbSdkPromise;
+}
+async function connectCoinbase(){
+  lastTry=connectCoinbase;
+  $('walletRetry').classList.add('hidden');
+  wmsg('Opening Coinbase Wallet...',true);
+  try{
+    const create=await loadCoinbaseSDK();
+    const sdk=create({appName:'Heirloom',appChainIds:[84532],preference:{options:'all'}});
+    await connectWith(sdk.getProvider(),'Coinbase Wallet');
+  }catch(e){
+    wmsg('Coinbase Wallet could not load. Check your connection, then Try again.');
+    $('walletRetry').classList.remove('hidden');
+  }
+}
+function disconnectWallet(){
+  try{if(activeProvider&&activeProvider.disconnect)activeProvider.disconnect()}catch(e){}
+  activeProvider=null;activeAddr=null;chainOk=false;chainEth=null;chainTokens=null;clearInterval(ethTimer);
+  $('connectBtn').textContent='Connect wallet';
+  $('modePill').textContent='Demo';refreshWalletUI();renderBal();
+  log('Wallet disconnected. Demo still works.');
+  renderWalletOpts();
+}
+$('connectBtn').onclick=openSheet;
+
+if(location.hash.startsWith('#vault=')){
+  try{
+    const st=JSON.parse(atob(location.hash.slice(7)));
+    vault={heir:st.heir,guardian:null,unlock:0,interval:0,grace:0,last:0,
+      bal:{tNVDA:0,tAAPL:0},escrow:st.bal,deposited:st.bal,
+      released:st.released,closed:false,heirMessage:st.msg,heirContact:''};
+    $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');
+    renderVault();
+    if(st.released)showHeirView(false);
+    log('Opened from a share link.');
+  }catch(e){}
+}
+renderBal();refreshWalletUI();
+log(hasContracts()?'Connect your wallet to use Heirloom on Base Sepolia.':'Demo ready. Get test stocks to start.');
+</script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+.deployer.json
+.deployer-address.txt
+.e2e-wallets.json
+.env
+.env.*
+*.key
+*.pem
+keystore/
+out/
+cache/
+broadcast/
+node_modules/
+.vercel/
