@@ -174,7 +174,11 @@
       <div class="step"><span class="stepNum">1</span>Get test stocks</div>
       <label>Stock</label>
       <select id="stockSel" aria-label="Choose a test stock"></select>
-      <div class="row"><button type="button" id="faucetBtn">Get 100 tNVDA free</button></div>
+      <div class="row">
+        <button type="button" id="faucetBtn">Get 100 tNVDA free (demo)</button>
+        <button type="button" class="ghost" id="copyTokenBtn">Copy tNVDA address</button>
+      </div>
+      <p class="cap" id="faucetHelp">Demo only, connect a wallet for onchain test stocks.</p>
 
       <div class="step"><span class="stepNum">2</span>Name your heir</div>
       <div class="tabs">
@@ -379,7 +383,17 @@ function syncPicker(){
   selectedStock=$('stockSel').value||'tNVDA';
   const amt=Math.max(1,Math.floor(+$('depAmt').value||25));
   $('depSym').textContent=selectedStock;
-  $('faucetBtn').textContent='Get 100 '+selectedStock+' free';
+  $('copyTokenBtn').textContent='Copy '+selectedStock+' address';
+  if(typeof isOnchain==='function'&&isOnchain()){
+    $('faucetBtn').textContent='Get free test stocks';
+    $('faucetHelp').textContent='Minted onchain to your wallet. You only pay gas.';
+  }else if(typeof activeAddr!=='undefined'&&activeAddr){
+    $('faucetBtn').textContent='Get free test stocks';
+    $('faucetHelp').textContent='Switch to Base Sepolia for onchain test stocks.';
+  }else{
+    $('faucetBtn').textContent='Get 100 '+selectedStock+' free (demo)';
+    $('faucetHelp').textContent='Demo only, connect a wallet for onchain test stocks.';
+  }
   $('depositBtn').textContent='Deposit '+amt+' '+selectedStock;
 }
 const store={mem:{},get(k){try{return localStorage.getItem(k)}catch(e){return this.mem[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){this.mem[k]=v}}};
@@ -410,9 +424,25 @@ fetch('https://api.coinbase.com/v1/tokenized-stocks').then(r=>r.json()).then(d=>
 let faucetTimer=null;
 $('faucetBtn').addEventListener('click',async()=>{
   if(isOnchain()){await chainFaucet();return}
+  if(activeAddr){errorFeedback($('faucetBtn'),'Switch to Base Sepolia first.');openSheet();return}
   wallet[selectedStock]+=100;renderBal();
-  toast('+100 '+selectedStock+' added','ok');
+  toast('+100 '+selectedStock+' demo added','ok');
   try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}
+});
+$('copyTokenBtn').addEventListener('click',async()=>{
+  const addr=CONTRACTS[selectedStock];
+  if(!addr){errorFeedback($('copyTokenBtn'),'No address for '+selectedStock+'.');return}
+  try{
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(addr);
+    else{
+      const ta=document.createElement('textarea');ta.value=addr;ta.style.position='fixed';ta.style.opacity='0';
+      document.body.appendChild(ta);ta.focus();ta.select();
+      const ok=document.execCommand('copy');ta.remove();
+      if(!ok)throw new Error('copy failed');
+    }
+    toast(selectedStock+' address copied. Import it in your wallet.','ok');
+    try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}
+  }catch(e){errorFeedback($('copyTokenBtn'),'Copy failed. Address is in Details below.')}
 });
 $('tabWallet').onclick=()=>{$('tabWallet').classList.add('on');$('tabGuided').classList.remove('on');$('walletPane').classList.remove('hidden');$('guidedPane').classList.add('hidden')};
 $('tabGuided').onclick=()=>{$('tabGuided').classList.add('on');$('tabWallet').classList.remove('on');$('guidedPane').classList.remove('hidden');$('walletPane').classList.add('hidden')};
@@ -596,6 +626,7 @@ function refreshWalletUI(){
   if(on)$('balAddr').textContent=short(activeAddr);
   $('modePill').textContent=!on?'Demo':(chainOk?'Base Sepolia':'Wrong network');
   $('deployCard').classList.toggle('hidden',!(on&&chainOk&&!hasContracts()));
+  syncPicker();
 }
 async function afterConnect(){
   refreshWalletUI();await refreshEth();await refreshTokens();refreshWalletUI();
@@ -614,10 +645,9 @@ async function chainFaucet(){
   const btn=$('faucetBtn');btn.disabled=true;btn.textContent='Minting...';
   try{
     const {tokens}=await signerContracts();
-    const tx=await tokens[selectedStock].faucet();await tx.wait();txNote('+100 '+selectedStock+' added',tx.hash);
-    btn.textContent='Added. Tap again for more';
-  }catch(e){log('Faucet failed. '+(e.shortMessage||e.message||''),'warn');syncPicker()}
-  btn.disabled=false;await refreshEth();await refreshTokens();
+    const tx=await tokens[selectedStock].faucet();await tx.wait();txNote('+100 '+selectedStock+' added onchain',tx.hash);
+  }catch(e){log('Faucet failed. '+(e.shortMessage||e.message||''),'warn')}
+  btn.disabled=false;syncPicker();await refreshEth();await refreshTokens();
 }
 async function chainCreate(){
   const guided=!$('guidedPane').classList.contains('hidden');
