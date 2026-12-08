@@ -360,4 +360,40 @@ contract HeirloomTest is Test {
         heirloom.release(id);
         assertEq(heirloom.status(id), 3);
     }
+
+    function testManyTestStocksReleaseTogether() public {
+        string[8] memory names = [
+            "Test Meta Stock (test token)",
+            "Test Alphabet Stock (test token)",
+            "Test Amazon Stock (test token)",
+            "Test Tesla Stock (test token)",
+            "Test Microsoft Stock (test token)",
+            "Test SpaceX Stock (test token)",
+            "Test SanDisk Stock (test token)",
+            "Test Strategy Stock (test token)"
+        ];
+        string[8] memory symbols = ["tMETA", "tGOOGL", "tAMZN", "tTSLA", "tMSFT", "tSPXC", "tSNDK", "tMSTR"];
+        MockStock[8] memory extra;
+        for (uint256 i = 0; i < 8; i++) {
+            extra[i] = new MockStock(names[i], symbols[i]);
+        }
+        uint256 id = _createAndFund();
+        vm.startPrank(owner);
+        for (uint256 i = 0; i < 8; i++) {
+            extra[i].faucet();
+            extra[i].approve(address(heirloom), type(uint256).max);
+            heirloom.deposit(id, address(extra[i]), 10 * 10 ** 8);
+        }
+        vm.stopPrank();
+        assertEq(heirloom.vaultTokens(id).length, 10);
+        vm.warp(block.timestamp + INTERVAL + GRACE + 1);
+        vm.prank(stranger);
+        heirloom.release(id);
+        assertEq(tNVDA.balanceOf(heir), 40 * 10 ** 8);
+        assertEq(tAAPL.balanceOf(heir), 25 * 10 ** 8);
+        for (uint256 i = 0; i < 8; i++) {
+            assertEq(extra[i].balanceOf(heir), 10 * 10 ** 8);
+            assertEq(heirloom.balanceOf(id, address(extra[i])), 0);
+        }
+    }
 }
