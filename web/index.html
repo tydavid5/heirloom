@@ -278,7 +278,7 @@
           <button class="ghost" id="releaseBtn">Release now</button>
           <button class="ghost" id="previewHeirBtn">Preview heir view</button>
         </div>
-        <p class="cap">Anyone can press release. Funds go only to the heir. In real use, a keeper does it automatically.</p>
+        <p class="cap">Anyone can press release. Funds go only to the heir. When the timer ends here, the app asks your wallet to sign the release. A keeper can also trigger it.</p>
       </div>
     </section>
   </div>
@@ -378,6 +378,7 @@ let chainEth=null,chainTokens=null,onchainVaultId=null,ethTimer=null;
 let wallet=zeroBal();
 let selectedStock='tNVDA';
 let vault=null;
+let releasePending=false,autoReleaseTriedFor=null,releaseReadyNotifiedFor=null;
 let guidedHeir=null;
 let fromShareLink=false;
 let heirViewMode='heir';
@@ -617,7 +618,8 @@ function renderVault(){
   let st='Active',cls='pill green';
   if(vault.closed){st='Closed';cls='pill grey'}
   else if(vault.released){st='Released';cls='pill grey'}
-  else if(now>=rel){st='Releasing';cls='pill amber'}
+  else if(releasePending){st='Releasing';cls='pill amber'}
+  else if(now>=rel){st='Ready to release';cls='pill amber'}
   else if(now>=dl){st='Grace period';cls='pill amber'}
   const pill=$('vStatus');pill.textContent=st;pill.className=cls;
   $('vInside').textContent=fmtBal(vault.bal);
@@ -625,11 +627,29 @@ function renderVault(){
   $('vDeadline').textContent=fmtDate(dl);
   $('vRelease').textContent=fmtDate(rel);
   $('vCount').textContent=vault.released||vault.closed?'0':fmtT(rel-now);
+  const rb=$('releaseBtn'),ready=!vault.released&&!vault.closed&&now>=rel;
+  rb.disabled=releasePending||vault.released||vault.closed;
+  rb.textContent=releasePending?'Releasing...':(vault.released?'Released':'Release now');
+  rb.className=ready&&!releasePending?'':'ghost';
+  $('heartbeatBtn').disabled=ready||releasePending;
+  $('withdrawBtn').disabled=ready||releasePending;
 }
 setInterval(()=>{
   if(!vault||vault.released||vault.closed)return;
   renderVault();
-  if(!isOnchain()&&nowS()>=vault.last+vault.interval+vault.grace)doRelease('the keeper, automatically');
+  if(nowS()<vault.last+vault.interval+vault.grace)return;
+  // Timeline ended. Demo releases locally. Onchain must send a real
+  // permissionless release transaction, it never just flips a label.
+  if(!activeAddr){doRelease('the keeper, automatically');return}
+  if(!isOnchain()){
+    if(releaseReadyNotifiedFor!=='wrongnet'){releaseReadyNotifiedFor='wrongnet';toast('Timeline ended. Switch to Base Sepolia, then tap Release now.','err')}
+    return;
+  }
+  if(onchainVaultId!=null&&!releasePending&&autoReleaseTriedFor!==String(onchainVaultId)){
+    autoReleaseTriedFor=String(onchainVaultId);
+    toast('Timeline ended. Sign the release in your wallet. Funds go only to your heir.');
+    chainRelease(true);
+  }
 },500);
 
 
@@ -711,7 +731,72 @@ function refreshWalletUI(){
 }
 async function afterConnect(){
   refreshWalletUI();await refreshEth();await refreshTokens();refreshWalletUI();refreshFaucetCooldown();refreshReceived();
-  clearInterval(ethTimer);ethTimer=setInterval(()=>{refreshEth()},15000);
+  await loadOnchainVault();
+  clearInterval(ethTimer);ethTimer=setInterval(()=>{refreshEth();refreshVaultFromChain()},15000);
+}
+// Restore the connected owner's vault from chain, so refresh or a new
+// session never strands a releasable vault with no release button.
+function parseVaultWords(v){
+  const w=[];for(let i=2;i+64<=v.length;i+=64)w.push(v.slice(i,i+64));
+  const addr=x=>'0x'+x.slice(24),num=x=>Number(BigInt('0x'+x));
+  return {owner:addr(w[0]),heir:addr(w[1]),guardian:addr(w[2]),interval:num(w[3]),grace:num(w[4]),last:num(w[5]),unlock:num(w[6]),released:BigInt('0x'+w[7])!==0n,closed:BigInt('0x'+w[8])!==0n};
+}
+async function readVaultState(id){
+  const v=parseVaultWords(await ethCall(CONTRACTS.heirloom,'0x9403b634'+padUint(id)));
+  const bal=zeroBal(),escrow=zeroBal();
+  await Promise.all(SYMS.map(async k=>{
+    const [b,e]=await Promise.all([
+      ethCall(CONTRACTS.heirloom,'0x3656eec2'+padUint(id)+padAddr(CONTRACTS[k])),
+      ethCall(CONTRACTS.heirloom,'0x11303311'+padUint(id)+padAddr(CONTRACTS[k]))]);
+    bal[k]=Number(BigInt(b))/1e8;escrow[k]=Number(BigInt(e))/1e8;
+  }));
+  return {...v,bal,escrow};
+}
+async function loadOnchainVault(){
+  if(!isOnchain())return;
+  try{
+    const res=await ethCall(CONTRACTS.heirloom,'0xa8716373'+padAddr(activeAddr));
+    const words=[];for(let i=2;i+64<=res.length;i+=64)words.push(BigInt('0x'+res.slice(i,i+64)));
+    const count=words.length>1?Number(words[1]):0;
+    const ids=words.slice(2,2+count).map(x=>x.toString());
+    if(!ids.length)return;
+    let chosen=null,chosenState=null,chosenRank=-1;
+    for(const id of ids){
+      const st=await readVaultState(id);
+      // Prefer a live vault holding stocks, then any live vault, then latest.
+      const rank=(!st.closed&&!st.released)?(sumBal(st.bal)>0?2:1):0;
+      if(rank>=chosenRank){chosen=id;chosenState=st;chosenRank=rank}
+    }
+    onchainVaultId=BigInt(chosen);
+    const st=chosenState;
+    const deposited=zeroBal();for(const k of SYMS)deposited[k]=st.bal[k]+st.escrow[k];
+    vault={heir:st.heir,guardian:/^0x0+$/.test(st.guardian)?null:st.guardian,unlock:st.unlock,interval:st.interval,grace:st.grace,last:st.last,bal:st.bal,escrow:st.escrow,deposited,released:st.released,closed:st.closed,heirName:'',heirContact:'',heirMessage:noteFor(chosen,st.heir)};
+    $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');
+    $('depositBtn').disabled=st.released||st.closed||nowS()>=st.last+st.interval+st.grace;
+    renderVault();renderBal();
+    if(!st.released&&!st.closed&&nowS()>=st.last+st.interval+st.grace){
+      // Already releasable on load: no surprise signature prompt, one
+      // clear tap. In-session timer end auto-sends instead.
+      autoReleaseTriedFor=String(chosen);
+      if(releaseReadyNotifiedFor!==String(chosen)){
+        releaseReadyNotifiedFor=String(chosen);
+        toast('Vault '+chosen+' is ready to release. Tap Release now, funds go only to your heir.','err');
+      }
+    }
+  }catch(e){/* balance and received views still work */}
+}
+async function refreshVaultFromChain(){
+  if(!isOnchain()||onchainVaultId==null||releasePending||!vault)return;
+  try{
+    const st=await readVaultState(onchainVaultId.toString());
+    const wasReleased=vault.released;
+    vault={...vault,heir:st.heir,interval:st.interval,grace:st.grace,last:st.last,bal:st.bal,escrow:st.escrow,released:st.released,closed:st.closed};
+    if(st.released&&!wasReleased){
+      for(const k of SYMS)if(vault.deposited[k]===0)vault.deposited[k]=st.escrow[k];
+      toast('Vault released onchain to your heir.','ok');chainCounters();refreshTokens();refreshReceived();
+    }
+    renderVault();renderBal();
+  }catch(e){}
 }
 
 // Faucet cooldown: MockStock allows one mint per wallet per token per
@@ -924,15 +1009,47 @@ async function chainWithdraw(){
   catch(e){log('Withdraw failed. '+(e.shortMessage||e.message||''),'warn')}
   await refreshEth();await refreshTokens();
 }
-async function chainRelease(){
-  if(onchainVaultId==null)return;
+async function chainRelease(auto){
+  if(onchainVaultId==null){errorFeedback($('releaseBtn'),'No onchain vault loaded. Reconnect your wallet.');return}
+  if(releasePending)return;
+  const id=onchainVaultId.toString();
+  releasePending=true;renderVault();
   try{
-    const {heir:hc}=await signerContracts();const tx=await hc.release(onchainVaultId);await tx.wait();
-    vault.released=true;const toEscrow=!!(vault.guardian&&nowS()<vault.unlock);
-    if(toEscrow)vault.escrow={...vault.bal};
-    vault.bal=zeroBal();bump('hl_releases');showCounters();chainCounters();
-    txNote('Released onchain to the heir.',tx.hash);maybeShowHeirView(toEscrow,true);renderVault();
-  }catch(e){log('Release failed. Too early, or already done.','warn')}
+    const can=await ethCall(CONTRACTS.heirloom,'0x2dc93ebf'+padUint(id));
+    if(BigInt(can)===0n){
+      const st=await readVaultState(id);
+      vault={...vault,last:st.last,interval:st.interval,grace:st.grace,released:st.released,closed:st.closed,bal:st.bal,escrow:st.escrow};
+      releasePending=false;renderVault();renderBal();
+      if(st.released)toast('Already released onchain to your heir.','ok');
+      else errorFeedback($('releaseBtn'),'Too early. Releases '+fmtDate(st.last+st.interval+st.grace)+'.');
+      return;
+    }
+    toast('Sign the release in your wallet. You only pay gas, funds go only to your heir.');
+    const {heir:hc}=await signerContracts();
+    const tx=await hc.release(onchainVaultId);
+    toast('Release sent. Waiting for confirmation.','ok','https://sepolia.basescan.org/tx/'+tx.hash);
+    const receipt=await tx.wait();
+    if(!receipt||receipt.status!==1)throw new Error('Release transaction failed onchain. Tap Release now to try again.');
+    // Released only when the chain says so.
+    const st=await readVaultState(id);
+    if(!st.released)throw new Error('Release did not land yet. Tap Release now to try again.');
+    const toEscrow=SYMS.some(k=>st.escrow[k]>0);
+    if(sumBal(vault.deposited)===0)for(const k of SYMS)vault.deposited[k]=st.escrow[k];
+    vault={...vault,released:true,bal:zeroBal(),escrow:st.escrow,last:st.last};
+    bump('hl_releases');showCounters();chainCounters();
+    txNote('Released onchain to your heir.',tx.hash);
+    try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}
+    releasePending=false;renderVault();renderBal();maybeShowHeirView(toEscrow,true);
+  }catch(e){
+    releasePending=false;renderVault();
+    const msg=(e&&(e.shortMessage||e.message))||'';
+    if(e&&(e.code===4001||/reject|denied|cancel/i.test(msg)))
+      errorFeedback($('releaseBtn'),'Release cancelled in your wallet. Tap Release now to try again.');
+    else if(/insufficient funds/i.test(msg))
+      errorFeedback($('releaseBtn'),'Not enough Sepolia ETH for gas. Top up, then tap Release now.');
+    else if(/AlreadyReleased/i.test(msg)){await refreshVaultFromChain();toast('Already released onchain to your heir.','ok')}
+    else errorFeedback($('releaseBtn'),'Release failed. '+(msg?msg.slice(0,90)+' ':'')+'Tap Release now to try again.');
+  }
   await refreshEth();await refreshTokens();refreshReceived();
 }
 $('deployBtn').onclick=async()=>{
