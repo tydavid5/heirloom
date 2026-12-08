@@ -102,6 +102,9 @@
   @media(prefers-reduced-motion:reduce){.shake{animation:none}.toast{transition:opacity .15s}}
   .hidden{display:none!important}
   .heir{margin-top:20px;border:2px solid #0052ff}
+  .heirHead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .heirHead h2{flex:1}
+  .heirClose{min-height:40px;padding:8px 16px;font-size:14px}
   .recvRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eef0f3;flex-wrap:wrap}
   .recvRow:last-child{border-bottom:0}
   .recvRow .who{font-weight:700;font-size:16px}
@@ -273,6 +276,7 @@
         </div>
         <div class="row">
           <button class="ghost" id="releaseBtn">Release now</button>
+          <button class="ghost" id="previewHeirBtn">Preview heir view</button>
         </div>
         <p class="cap">Anyone can press release. Funds go only to the heir. In real use, a keeper does it automatically.</p>
       </div>
@@ -280,7 +284,11 @@
   </div>
 
   <section class="card heir hidden" id="heirView">
-    <h2>Someone left this for you.</h2>
+    <div class="heirHead">
+      <h2 id="heirViewTitle">Someone left this for you.</h2>
+      <span class="pill amber hidden" id="heirPreviewPill">Preview</span>
+      <button type="button" class="ghost heirClose" id="heirViewClose">Close</button>
+    </div>
     <div class="msg" id="heirMsg"></div>
     <div class="vaultRow">
       <div><div class="who" id="heirGot"></div><div class="meta">Test stocks in this demo. Real stocks on mainnet.</div></div>
@@ -371,6 +379,8 @@ let wallet=zeroBal();
 let selectedStock='tNVDA';
 let vault=null;
 let guidedHeir=null;
+let fromShareLink=false;
+let heirViewMode='heir';
 let faucetCooldownUntil=0,faucetCooldownKey='',faucetMinting=false;
 const faucetKey=()=>((typeof activeAddr!=='undefined'&&activeAddr)||'')+'|'+selectedStock;
 const faucetWait=()=>faucetCooldownKey===faucetKey()?Math.max(0,Math.ceil(faucetCooldownUntil-nowS())):0;
@@ -433,7 +443,7 @@ function syncPicker(){
   }
   $('depositBtn').textContent='Deposit '+amt+' '+selectedStock;
 }
-const store={mem:{},get(k){try{return localStorage.getItem(k)}catch(e){return this.mem[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){this.mem[k]=v}}};
+const store={mem:{},get(k){try{return localStorage.getItem(k)}catch(e){return this.mem[k]||null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){this.mem[k]=v}},del(k){try{localStorage.removeItem(k)}catch(e){}delete this.mem[k]}};
 const bump=k=>{store.set(k,(+store.get(k)||0)+1)};
 const showCounters=()=>{$('cVaults').textContent=store.get('hl_vaults')||0;$('cReleases').textContent=store.get('hl_releases')||0};
 showCounters();
@@ -551,7 +561,7 @@ function doRelease(by){
   vault.bal=zeroBal();
   bump('hl_releases');showCounters();chainCounters();
   log('Released by '+by+'. Sent to heir '+short(vault.heir)+'.','ok');
-  showHeirView(toEscrow);renderVault();renderBal();
+  maybeShowHeirView(toEscrow);renderVault();renderBal();
 }
 $('releaseBtn').onclick=async()=>{if(isOnchain()){await chainRelease();return}doRelease('you, pressing release')};
 $('shareBtn').onclick=async()=>{
@@ -560,18 +570,46 @@ $('shareBtn').onclick=async()=>{
   const url=location.origin+location.pathname+'#vault='+state;
   try{await navigator.clipboard.writeText(url);$('sharePill').classList.remove('hidden')}catch(e){log('Share link: '+url)}
 };
-function showHeirView(toEscrow){
+function isConnectedHeir(){
+  return !!(typeof activeAddr!=='undefined'&&activeAddr&&vault&&vault.heir&&vault.heir.toLowerCase()===activeAddr.toLowerCase());
+}
+function maybeShowHeirView(toEscrow,alreadyNotified){
+  // The heir card belongs to the heir. A connected owner does not get
+  // it on their dashboard after releasing their own vault.
+  if(isConnectedHeir()||fromShareLink){showHeirView(toEscrow,'heir');return}
+  if(typeof activeAddr!=='undefined'&&activeAddr){
+    $('heirView').classList.add('hidden');
+    if(!alreadyNotified)toast('Released to your heir. Use Preview heir view to see their screen.','ok');
+    return;
+  }
+  showHeirView(toEscrow,'demo-preview');
+}
+function showHeirView(toEscrow,mode){
+  heirViewMode=mode||'heir';
+  const preview=heirViewMode!=='heir';
+  $('heirPreviewPill').classList.toggle('hidden',!preview);
+  $('heirPreviewPill').textContent=heirViewMode==='demo-preview'?'Heir view preview':'Preview';
   $('heirView').classList.remove('hidden');
   $('heirMsg').textContent=vault.heirMessage||'Someone who cared about you set this aside for you. It is yours now.';
   const got=toEscrow?vault.escrow:vault.deposited;
   $('heirGot').textContent=fmtBal(got);
   if(toEscrow){$('escrowRow').classList.remove('hidden');$('escrowUntil').textContent='Until '+fmtDate(vault.unlock)+', or guardian approval'}
   const contact=vault.heirContact||'the heir';
-  $('notifyNote').textContent='Demo: no message sent. Real message to '+contact+': "Someone left something for you. Open this link when you are ready."';
+  $('notifyNote').textContent=heirViewMode==='preview'
+    ?'Preview only. This is the screen your heir sees at release. It is not on your dashboard.'
+    :'Demo: no message sent. Real message to '+contact+': "Someone left something for you. Open this link when you are ready."';
   $('heirView').scrollIntoView({behavior:'smooth'});
 }
 $('keepBtn').onclick=()=>log('Heir kept it invested.','ok');
 $('cashBtn').onclick=()=>$('cashNote').classList.remove('hidden');
+$('heirViewClose').onclick=()=>$('heirView').classList.add('hidden');
+$('previewHeirBtn').onclick=()=>{
+  if(!vault)return;
+  if(!vault.heirMessage)vault.heirMessage=$('heirMessage').value.trim()||noteFor(onchainVaultId!=null?onchainVaultId.toString():'demo',vault.heir);
+  if(sumBal(vault.deposited)===0&&sumBal(vault.bal)>0)vault.deposited={...vault.bal};
+  const toEscrow=!!(vault.guardian&&nowS()<vault.unlock&&(vault.released||sumBal(vault.escrow)>0));
+  showHeirView(toEscrow,'preview');
+};
 
 function renderVault(){
   if(!vault)return;
@@ -753,7 +791,9 @@ async function refreshReceived(){
       const v=await ethCall(CONTRACTS.heirloom,'0x9403b634'+padUint(id));
       const w=[];for(let i=2;i+64<=v.length;i+=64)w.push(v.slice(i,i+64));
       const isReleased=BigInt('0x'+w[7])!==0n,isClosed=BigInt('0x'+w[8])!==0n;
-      if(isReleased&&!isClosed)released.push(id);
+      const owner='0x'+w[0].slice(24);
+      const ownVault=owner.toLowerCase()===activeAddr.toLowerCase();
+      if(isReleased&&!isClosed&&!ownVault)released.push(id);
     }
     if(!released.length){card.classList.add('hidden');list.innerHTML='';return}
     const html=[];
@@ -891,7 +931,7 @@ async function chainRelease(){
     vault.released=true;const toEscrow=!!(vault.guardian&&nowS()<vault.unlock);
     if(toEscrow)vault.escrow={...vault.bal};
     vault.bal=zeroBal();bump('hl_releases');showCounters();chainCounters();
-    txNote('Released onchain to the heir.',tx.hash);showHeirView(toEscrow);renderVault();
+    txNote('Released onchain to the heir.',tx.hash);maybeShowHeirView(toEscrow,true);renderVault();
   }catch(e){log('Release failed. Too early, or already done.','warn')}
   await refreshEth();await refreshTokens();refreshReceived();
 }
@@ -961,10 +1001,10 @@ function renderWalletOpts(){
   const list=[...discovered.values()];
   list.forEach(d=>{
     const icon=d.info.icon?'<img src="'+d.info.icon+'" alt="">':'<span class="wic">W</span>';
-    box.appendChild(optBtn(icon,d.info.name,'In this browser',()=>connectWith(d.provider,d.info.name)));
+    box.appendChild(optBtn(icon,d.info.name,'In this browser',()=>connectWith(d.provider,d.info.name,{type:'injected',rdns:d.info.rdns||'',name:d.info.name})));
   });
   if(!list.length&&window.ethereum){
-    box.appendChild(optBtn('<span class="wic">W</span>','Browser wallet','In this browser',()=>connectWith(window.ethereum,'Browser wallet')));
+    box.appendChild(optBtn('<span class="wic">W</span>','Browser wallet','In this browser',()=>connectWith(window.ethereum,'Browser wallet',{type:'browser',name:'Browser wallet'})));
   }
   box.appendChild(optBtn('<span class="wic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="#fff" stroke-width="2.6"/><rect x="8.6" y="8.6" width="6.8" height="6.8" rx="1.6" fill="#fff"/></svg></span>','Coinbase Wallet','Phone or smart wallet, no extension needed',connectCoinbase));
   if(!list.length&&!window.ethereum){
@@ -987,22 +1027,28 @@ async function ensureSepolia(provider){
 function watchProvider(provider){
   if(!provider.on||provider.__hlWatched)return;provider.__hlWatched=true;
   provider.on('accountsChanged',a=>{
-    if(!a||!a.length){disconnectWallet();return}
+    if(provider!==activeProvider)return;
+    if(!a||!a.length){clearWalletSession();return}
     activeAddr=a[0];$('connectBtn').textContent=short(a[0]);afterConnect();
+  });
+  provider.on('disconnect',()=>{
+    if(provider!==activeProvider)return;
+    clearWalletSession();
   });
   provider.on('chainChanged',cid=>{
     chainOk=(cid===SEPOLIA.chainId);
     if(activeAddr){afterConnect();if(!chainOk){openSheet();wmsg('Wrong network. Switch to Base Sepolia to continue.');const r=$('walletRetry');r.textContent='Switch to Base Sepolia';r.classList.remove('hidden');lastTry=async()=>{try{chainOk=await ensureSepolia(activeProvider)}catch(e){}if(chainOk){await afterConnect();closeSheet()}}}}
   });
 }
-async function connectWith(provider,name){
-  lastTry=()=>connectWith(provider,name);
+async function connectWith(provider,name,meta){
+  lastTry=()=>connectWith(provider,name,meta);
   $('walletRetry').classList.add('hidden');
   wmsg('Connecting to '+name+'...',true);
   try{
     const accts=await provider.request({method:'eth_requestAccounts'});
     if(!accts||!accts.length)throw new Error('no account');
     activeProvider=provider;activeAddr=accts[0];watchProvider(provider);
+    rememberConnector(meta||{type:'browser',name});
     $('connectBtn').textContent=short(accts[0]);
     const cid=await provider.request({method:'eth_chainId'});
     chainOk=(cid===SEPOLIA.chainId);
@@ -1052,23 +1098,84 @@ async function connectCoinbase(){
   try{
     const create=await loadCoinbaseSDK();
     const sdk=create({appName:'Heirloom',appChainIds:[84532],preference:{options:'all'}});
-    await connectWith(sdk.getProvider(),'Coinbase Wallet');
+    await connectWith(sdk.getProvider(),'Coinbase Wallet',{type:'coinbase',name:'Coinbase Wallet'});
   }catch(e){
     wmsg('Coinbase Wallet could not load. Check your connection, then Try again.');
     $('walletRetry').classList.remove('hidden');
   }
 }
-function disconnectWallet(){
-  try{if(activeProvider&&activeProvider.disconnect)activeProvider.disconnect()}catch(e){}
+function rememberConnector(meta){
+  try{store.set('hl_connector',JSON.stringify(meta))}catch(e){}
+  store.del('hl_disconnected');
+}
+function savedConnector(){
+  try{return JSON.parse(store.get('hl_connector')||'null')}catch(e){return null}
+}
+function clearWalletSession(){
+  // Wallet locked or disconnected on its side. Keep the saved connector
+  // so a later refresh can silently reconnect once it is unlocked.
   activeProvider=null;activeAddr=null;chainOk=false;chainEth=null;chainTokens=null;clearInterval(ethTimer);
   $('connectBtn').textContent='Connect wallet';
   $('modePill').textContent='Demo';faucetCooldownUntil=0;faucetCooldownKey='';$('receivedCard').classList.add('hidden');refreshWalletUI();renderBal();
+}
+function disconnectWallet(){
+  // Explicit disconnect in the app. Forget the connector so refresh
+  // does not silently reconnect a wallet the user just disconnected.
+  try{if(activeProvider&&activeProvider.disconnect)activeProvider.disconnect()}catch(e){}
+  store.del('hl_connector');store.set('hl_disconnected','1');
+  clearWalletSession();
   log('Wallet disconnected. Demo still works.');
   renderWalletOpts();
+}
+// Silent reconnect on load. eth_accounts never prompts, it only returns
+// accounts the wallet already authorized for this site. Connect wallet
+// stays visible only when no authorized account exists.
+async function trySilentReconnect(provider,meta){
+  if(!provider||!provider.request)return false;
+  try{
+    const accts=await provider.request({method:'eth_accounts'});
+    if(!accts||!accts.length)return false;
+    activeProvider=provider;activeAddr=accts[0];watchProvider(provider);
+    rememberConnector(meta);
+    $('connectBtn').textContent=short(accts[0]);
+    const cid=await provider.request({method:'eth_chainId'});
+    chainOk=(cid===SEPOLIA.chainId);
+    await afterConnect();
+    return true;
+  }catch(e){return false}
+}
+async function restoreWallet(){
+  if(activeAddr||store.get('hl_disconnected'))return;
+  const saved=savedConnector();
+  // Give EIP-6963 wallets a moment to announce themselves.
+  window.dispatchEvent(new Event('eip6963:requestProvider'));
+  await new Promise(r=>setTimeout(r,350));
+  if(activeAddr||store.get('hl_disconnected'))return;
+  if(saved&&saved.type==='coinbase'){
+    try{
+      const create=await loadCoinbaseSDK();
+      const sdk=create({appName:'Heirloom',appChainIds:[84532],preference:{options:'all'}});
+      if(await trySilentReconnect(sdk.getProvider(),saved))return;
+    }catch(e){}
+  }
+  const list=[...discovered.values()];
+  if(saved&&(saved.type==='injected'||saved.type==='browser')){
+    const match=list.find(d=>(saved.rdns&&d.info.rdns===saved.rdns)||d.info.name===saved.name);
+    if(match&&await trySilentReconnect(match.provider,saved))return;
+    if(window.ethereum&&await trySilentReconnect(window.ethereum,saved))return;
+    return;
+  }
+  // No saved choice yet, for example a wallet connected before session
+  // persistence existed. Restore it if it already authorized this site.
+  for(const d of list){
+    if(await trySilentReconnect(d.provider,{type:'injected',rdns:d.info.rdns||'',name:d.info.name}))return;
+  }
+  if(window.ethereum)await trySilentReconnect(window.ethereum,{type:'browser',name:'Browser wallet'});
 }
 $('connectBtn').onclick=openSheet;
 
 if(location.hash.startsWith('#vault=')){
+  fromShareLink=true;
   try{
     const st=JSON.parse(atob(location.hash.slice(7)));
     vault={heir:st.heir,guardian:null,unlock:0,interval:0,grace:0,last:0,
@@ -1076,7 +1183,7 @@ if(location.hash.startsWith('#vault=')){
       released:st.released,closed:false,heirMessage:st.msg,heirContact:''};
     $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');
     renderVault();
-    if(st.released)showHeirView(false);
+    if(st.released)showHeirView(false,'heir');
     log('Opened from a share link.');
   }catch(e){}
 }
@@ -1085,6 +1192,7 @@ $('stockSel').addEventListener('change',()=>{syncPicker();refreshFaucetCooldown(
 $('depAmt').addEventListener('input',syncPicker);
 syncPicker();
 renderBal();refreshWalletUI();
+restoreWallet();
 
 </script>
 </body>
