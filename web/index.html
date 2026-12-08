@@ -102,6 +102,10 @@
   @media(prefers-reduced-motion:reduce){.shake{animation:none}.toast{transition:opacity .15s}}
   .hidden{display:none!important}
   .heir{margin-top:20px;border:2px solid #0052ff}
+  .recvRow{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eef0f3;flex-wrap:wrap}
+  .recvRow:last-child{border-bottom:0}
+  .recvRow .who{font-weight:700;font-size:16px}
+  .recvRow button{min-height:42px;padding:9px 18px;font-size:14px}
   .msg{background:#f5f7fa;border-radius:16px;padding:18px;font-size:16px;line-height:1.55;margin-top:16px}
   footer{max-width:1120px;margin:0 auto;padding:0 24px 48px;color:#8a919e;font-size:13px;line-height:1.7}
   footer details{margin-top:0}
@@ -153,6 +157,12 @@
     </div>
   </section>
 
+  <section class="card heir hidden" id="receivedCard">
+    <h2>You received</h2>
+    <div id="receivedList"></div>
+    <p class="cap">These test stocks are already in your connected wallet on Base Sepolia. Add each one to your wallet app to see it there.</p>
+  </section>
+
   <div class="stats">
     <div class="stat"><div class="n" id="stockCount">…</div><div class="t">Real stocks on Base</div></div>
     <div class="stat"><div class="n" id="cVaults">…</div><div class="t" id="cVaultsT">Vaults</div></div>
@@ -187,15 +197,16 @@
       </div>
       <div id="walletPane">
         <label>Heir wallet</label>
-        <input id="heirAddr" placeholder="0x..." value="0x70997970C51812dc3A010C7d01b50e0d17dc79C8">
+        <input id="heirAddr" placeholder="0x... heir wallet address">
       </div>
       <div id="guidedPane" class="hidden">
         <label>Name</label><input id="heirName" placeholder="Adaeze">
         <label>Email or phone</label><input id="heirContact" placeholder="adaeze@example.com">
-        <label>Your message, shown at release</label>
-        <textarea id="heirMessage" rows="2" placeholder="I left this for you. Love, Dad."></textarea>
         <div class="row"><button class="ghost" id="makeHeirBtn">Create heir wallet</button><span class="pill hidden" id="heirWalletPill"></span></div>
       </div>
+      <label>Your personal note, shown to your heir at release</label>
+      <textarea id="heirMessage" rows="2" placeholder="I left this for you. Love, Dad."></textarea>
+      <p class="cap">Saved in this browser with your vault, never onchain in plain text. The Share link carries it to your heir device.</p>
 
       <details>
         <summary>More options</summary>
@@ -360,6 +371,22 @@ let wallet=zeroBal();
 let selectedStock='tNVDA';
 let vault=null;
 let guidedHeir=null;
+let faucetCooldownUntil=0,faucetCooldownKey='',faucetMinting=false;
+const faucetKey=()=>((typeof activeAddr!=='undefined'&&activeAddr)||'')+'|'+selectedStock;
+const faucetWait=()=>faucetCooldownKey===faucetKey()?Math.max(0,Math.ceil(faucetCooldownUntil-nowS())):0;
+// Personal notes: browser local only, never onchain in plain text.
+function loadNotes(){try{return JSON.parse(store.get('hl_notes')||'{}')}catch(e){return{}}}
+function saveNote(vaultId,heir,msg){
+  if(!msg)return;
+  const notes=loadNotes();
+  notes[String(vaultId)]={heir:(heir||'').toLowerCase(),msg};
+  notes['heir:'+(heir||'').toLowerCase()]={heir:(heir||'').toLowerCase(),msg};
+  store.set('hl_notes',JSON.stringify(notes));
+}
+function noteFor(vaultId,heir){
+  const notes=loadNotes();
+  return (notes[String(vaultId)]||notes['heir:'+(heir||'').toLowerCase()]||{}).msg||'';
+}
 
 let balExpanded=false;
 function renderBal(){
@@ -385,12 +412,22 @@ function syncPicker(){
   $('depSym').textContent=selectedStock;
   $('copyTokenBtn').textContent='Copy '+selectedStock+' address';
   if(typeof isOnchain==='function'&&isOnchain()){
-    $('faucetBtn').textContent='Get free test stocks';
-    $('faucetHelp').textContent='Minted onchain to your wallet. You only pay gas.';
+    const wait=faucetWait();
+    if(wait>0&&!faucetMinting){
+      $('faucetBtn').disabled=true;
+      $('faucetBtn').textContent='Try again in '+wait+'s';
+      $('faucetHelp').textContent='Wait '+wait+'s, then tap again for more '+selectedStock+'. One faucet mint per minute.';
+    }else{
+      if(!faucetMinting)$('faucetBtn').disabled=false;
+      $('faucetBtn').textContent='Get free test stocks';
+      $('faucetHelp').textContent='Minted onchain to your wallet. You only pay gas.';
+    }
   }else if(typeof activeAddr!=='undefined'&&activeAddr){
+    if(!faucetMinting)$('faucetBtn').disabled=false;
     $('faucetBtn').textContent='Get free test stocks';
     $('faucetHelp').textContent='Switch to Base Sepolia for onchain test stocks.';
   }else{
+    if(!faucetMinting)$('faucetBtn').disabled=false;
     $('faucetBtn').textContent='Get 100 '+selectedStock+' free (demo)';
     $('faucetHelp').textContent='Demo only, connect a wallet for onchain test stocks.';
   }
@@ -407,8 +444,13 @@ async function chainCounters(){
     const call=(method,params)=>fetch(rpc,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})}).then(r=>r.json()).then(d=>d.result);
     const next=await call('eth_call',[{to:CONTRACTS.heirloom,data:'0x12ac1763'},'latest']);
     if(next){$('cVaults').textContent=Math.max(0,Number(BigInt(next))-1);$('cVaultsT').textContent='Vaults onchain'}
-    const logs=await call('eth_getLogs',[{address:CONTRACTS.heirloom,fromBlock:'0x41cec88',toBlock:'latest',topics:['0xfbfcd3adfd42f29d6afa8dc5232ba0871e1bbda1cfffcc77198531f1cf37315b']}]);
-    if(Array.isArray(logs)){$('cReleases').textContent=logs.length;$('cReleasesT').textContent='Releases onchain'}
+    const latest=Number(BigInt(await call('eth_blockNumber',[])));
+    let releaseCount=0;
+    for(let from=69004424;from<=latest;from+=40000){
+      const logs=await call('eth_getLogs',[{address:CONTRACTS.heirloom,fromBlock:'0x'+from.toString(16),toBlock:'0x'+Math.min(from+39999,latest).toString(16),topics:['0xfbfcd3adfd42f29d6afa8dc5232ba0871e1bbda1cfffcc77198531f1cf37315b']}]);
+      if(Array.isArray(logs))releaseCount+=logs.length;
+    }
+    $('cReleases').textContent=releaseCount;$('cReleasesT').textContent='Releases onchain'
   }catch(e){$('cVaultsT').textContent='Demo vaults';$('cReleasesT').textContent='Demo releases';showCounters()}
 }
 chainCounters();
@@ -468,6 +510,7 @@ $('createBtn').onclick=async()=>{
   $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');
   $('heirView').classList.add('hidden');
   $('depositBtn').disabled=false;
+  saveNote('demo',heir,vault.heirMessage);
   bump('hl_vaults');showCounters();chainCounters();
   log('Vault created. Heir '+short(heir)+'.','ok');
   renderVault();renderBal();
@@ -555,8 +598,8 @@ setInterval(()=>{
 // Onchain path. Active when a wallet is connected on Base Sepolia and
 // contract addresses exist (wired in, saved after browser deploy, or in
 // the ?contracts= link). Otherwise the labelled demo above runs.
-const HEIR_ABI=['function createVault(address,uint64,uint64) returns (uint256)','function createVaultWithGuardian(address,address,uint64,uint64,uint64) returns (uint256)','function deposit(uint256,address,uint256)','function heartbeat(uint256)','function closeVault(uint256)','function release(uint256)','function vaultsOfOwner(address) view returns (uint256[])','function balanceOf(uint256,address) view returns (uint256)','function nextVaultId() view returns (uint256)'];
-const TOKEN_ABI=['function faucet()','function balanceOf(address) view returns (uint256)','function approve(address,uint256) returns (bool)','function decimals() view returns (uint8)'];
+const HEIR_ABI=['function createVault(address,uint64,uint64) returns (uint256)','function createVaultWithGuardian(address,address,uint64,uint64,uint64) returns (uint256)','function deposit(uint256,address,uint256)','function heartbeat(uint256)','function closeVault(uint256)','function release(uint256)','function vaultsOfOwner(address) view returns (uint256[])','function vaultsOfHeir(address) view returns (uint256[])','function getVault(uint256) view returns (address,address,address,uint64,uint64,uint64,uint64,bool,bool,bool)','function vaultTokens(uint256) view returns (address[])','function escrowOf(uint256,address) view returns (uint256)','function balanceOf(uint256,address) view returns (uint256)','function nextVaultId() view returns (uint256)','event Deposited(uint256 indexed vaultId,address indexed token,uint256 amount)','event Released(uint256 indexed vaultId,address indexed heir,address indexed releasedBy,bool toEscrow)'];
+const TOKEN_ABI=['function faucet()','function balanceOf(address) view returns (uint256)','function approve(address,uint256) returns (bool)','function decimals() view returns (uint8)','function lastFaucetAt(address) view returns (uint256)','function FAUCET_COOLDOWN() view returns (uint256)','error FaucetCooldown(uint256 availableAt)'];
 // ERC-8021 builder code attribution, schema 0. Suffix is the code as
 // ASCII, then a 1 byte code length, then schema byte 0x00, then the
 // 16 byte marker 8021 repeated. Same encoding as ox Attribution.
@@ -629,9 +672,134 @@ function refreshWalletUI(){
   syncPicker();
 }
 async function afterConnect(){
-  refreshWalletUI();await refreshEth();await refreshTokens();refreshWalletUI();
+  refreshWalletUI();await refreshEth();await refreshTokens();refreshWalletUI();refreshFaucetCooldown();refreshReceived();
   clearInterval(ethTimer);ethTimer=setInterval(()=>{refreshEth()},15000);
 }
+
+// Faucet cooldown: MockStock allows one mint per wallet per token per
+// 60 seconds and reverts FaucetCooldown(availableAt) sooner. Read
+// lastFaucetAt first so no doomed transaction is ever sent.
+const padAddr=a=>a.slice(2).toLowerCase().padStart(64,'0');
+const padUint=n=>BigInt(n).toString(16).padStart(64,'0');
+async function rpcCall(method,params){
+  const r=await fetch('https://base-sepolia-rpc.publicnode.com',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jsonrpc:'2.0',id:1,method,params})});
+  const d=await r.json();
+  if(d.error)throw new Error(d.error.message||'rpc error');
+  return d.result;
+}
+async function ethCall(to,data){
+  if(activeProvider){
+    try{return await activeProvider.request({method:'eth_call',params:[{to,data},'latest']})}catch(e){}
+  }
+  return rpcCall('eth_call',[{to,data},'latest']);
+}
+function setFaucetCooldown(until){
+  faucetCooldownUntil=until;faucetCooldownKey=faucetKey();syncPicker();
+}
+async function refreshFaucetCooldown(){
+  if(!isOnchain()){syncPicker();return 0}
+  const key=faucetKey(),sym=selectedStock;
+  try{
+    const res=await ethCall(CONTRACTS[sym],'0x2681616e'+padAddr(activeAddr));
+    const last=Number(BigInt(res));
+    if(key!==faucetKey())return faucetWait();
+    faucetCooldownUntil=last?last+60:0;faucetCooldownKey=key;
+  }catch(e){}
+  syncPicker();
+  return faucetWait();
+}
+setInterval(()=>{if(faucetWait()>0||faucetCooldownUntil)syncPicker()},500);
+function faucetCooldownFromError(e){
+  const datas=[e&&e.data,e&&e.info&&e.info.error&&e.info.error.data,e&&e.error&&e.error.data];
+  for(const d of datas){
+    if(typeof d==='string'&&d.toLowerCase().startsWith('0x12272bab')&&d.length>=74){
+      return Number(BigInt('0x'+d.slice(10,74)));
+    }
+  }
+  if(e&&e.revert&&e.revert.name==='FaucetCooldown'&&e.revert.args&&e.revert.args.length){
+    return Number(e.revert.args[0]);
+  }
+  return 0;
+}
+
+// Heir received view: vaults where the connected wallet is the heir and
+// the vault has released. Amounts come from Deposited logs, the release
+// link from the Released log. Balances in the blue card already read the
+// connected wallet for all ten tokens, owner or heir.
+const DEPLOY_BLOCK=69004424;
+const TOPIC_DEPOSITED='0x1599c0fcf897af5babc2bfcf707f5dc050f841b044d97c3251ecec35b9abf80b';
+const TOPIC_RELEASED='0xfbfcd3adfd42f29d6afa8dc5232ba0871e1bbda1cfffcc77198531f1cf37315b';
+async function chunkedLogs(topics){
+  const latest=Number(BigInt(await rpcCall('eth_blockNumber',[])));
+  const out=[];
+  for(let from=DEPLOY_BLOCK;from<=latest;from+=40000){
+    const to=Math.min(from+39999,latest);
+    const logs=await rpcCall('eth_getLogs',[{address:CONTRACTS.heirloom,fromBlock:'0x'+from.toString(16),toBlock:'0x'+to.toString(16),topics}]);
+    if(Array.isArray(logs))out.push(...logs);
+  }
+  return out;
+}
+const symForAddr=a=>{const k=SYMS.find(x=>CONTRACTS[x]&&CONTRACTS[x].toLowerCase()===String(a).toLowerCase());return k||null};
+async function refreshReceived(){
+  const card=$('receivedCard'),list=$('receivedList');
+  if(!isOnchain()){card.classList.add('hidden');return}
+  try{
+    const idsRes=await ethCall(CONTRACTS.heirloom,'0xb100b238'+padAddr(activeAddr));
+    const words=[];for(let i=2;i+64<=idsRes.length;i+=64)words.push(BigInt('0x'+idsRes.slice(i,i+64)));
+    const count=words.length>1?Number(words[1]):0;
+    const ids=words.slice(2,2+count).map(x=>x.toString());
+    const released=[];
+    for(const id of ids){
+      const v=await ethCall(CONTRACTS.heirloom,'0x9403b634'+padUint(id));
+      const w=[];for(let i=2;i+64<=v.length;i+=64)w.push(v.slice(i,i+64));
+      const isReleased=BigInt('0x'+w[7])!==0n,isClosed=BigInt('0x'+w[8])!==0n;
+      if(isReleased&&!isClosed)released.push(id);
+    }
+    if(!released.length){card.classList.add('hidden');list.innerHTML='';return}
+    const html=[];
+    for(const id of released){
+      const depLogs=await chunkedLogs([TOPIC_DEPOSITED,'0x'+padUint(id)]);
+      const amounts=zeroBal();
+      for(const l of depLogs){
+        const sym=symForAddr('0x'+l.topics[2].slice(26));
+        if(sym)amounts[sym]+=Number(BigInt(l.data))/1e8;
+      }
+      // Escrow still held in the contract is shown as held, not received.
+      const escrow=zeroBal();let anyEscrow=false;
+      for(const k of SYMS){
+        try{
+          const e=await ethCall(CONTRACTS.heirloom,'0x11303311'+padUint(id)+padAddr(CONTRACTS[k]));
+          escrow[k]=Number(BigInt(e))/1e8;if(escrow[k]>0)anyEscrow=true;
+        }catch(err){}
+      }
+      const relLogs=await chunkedLogs([TOPIC_RELEASED,'0x'+padUint(id)]);
+      const relTx=relLogs.length?relLogs[relLogs.length-1].transactionHash:null;
+      const note=noteFor(id,activeAddr);
+      html.push('<div class="vaultRow"><div><div class="who">Vault #'+id+'</div><div class="meta">Released to '+short(activeAddr)+'</div></div><span class="pill green">Received</span></div>');
+      if(note)html.push('<div class="msg">'+note.replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</div>');
+      for(const k of SYMS){
+        if(amounts[k]>0&&escrow[k]===0){
+          html.push('<div class="recvRow"><span class="who">'+amounts[k]+' '+k+'</span><button type="button" class="ghost" data-watch="'+k+'">Add '+k+' to wallet</button></div>');
+        }else if(escrow[k]>0){
+          html.push('<div class="recvRow"><span class="who">'+escrow[k]+' '+k+'</span><span class="pill amber">Held safely</span></div>');
+        }
+      }
+      if(anyEscrow)html.push('<p class="cap">Held safely in the vault until the unlock date, or guardian approval.</p>');
+      if(relTx)html.push('<p class="cap"><a href="https://sepolia.basescan.org/tx/'+relTx+'" target="_blank" rel="noopener" style="color:#0052ff;font-weight:700">View release on Basescan</a></p>');
+    }
+    list.innerHTML=html.join('');
+    list.querySelectorAll('[data-watch]').forEach(b=>b.onclick=()=>addToWallet(b.dataset.watch,b));
+    card.classList.remove('hidden');
+  }catch(e){card.classList.add('hidden')}
+}
+async function addToWallet(sym,btn){
+  try{
+    const ok=await activeProvider.request({method:'wallet_watchAsset',params:{type:'ERC20',options:{address:CONTRACTS[sym],symbol:sym,decimals:8}}});
+    if(ok){toast(sym+' added to your wallet.','ok');try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}}
+    else errorFeedback(btn,'Not added. Tap Copy '+sym+' address below to import it.');
+  }catch(e){errorFeedback(btn,'Wallet would not add '+sym+'. Tap Copy '+sym+' address below to import it.')}
+}
+
 async function signerContracts(){
   const ethers=await loadEthers();
   const bp=new ethers.BrowserProvider(activeProvider);
@@ -642,12 +810,29 @@ async function signerContracts(){
 }
 const txNote=(label,hash)=>toast(label,'ok','https://sepolia.basescan.org/tx/'+hash);
 async function chainFaucet(){
-  const btn=$('faucetBtn');btn.disabled=true;btn.textContent='Minting...';
+  const btn=$('faucetBtn');
+  const wait=await refreshFaucetCooldown();
+  if(wait>0){errorFeedback(btn,'Wait '+wait+'s, then tap again for more '+selectedStock+'.');return}
+  faucetMinting=true;btn.disabled=true;btn.textContent='Minting...';
   try{
     const {tokens}=await signerContracts();
-    const tx=await tokens[selectedStock].faucet();await tx.wait();txNote('+100 '+selectedStock+' added onchain',tx.hash);
-  }catch(e){log('Faucet failed. '+(e.shortMessage||e.message||''),'warn')}
-  btn.disabled=false;syncPicker();await refreshEth();await refreshTokens();
+    const tx=await tokens[selectedStock].faucet();await tx.wait();
+    txNote('+100 '+selectedStock+' added onchain',tx.hash);
+    try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}
+    setFaucetCooldown(nowS()+60);
+  }catch(e){
+    const until=faucetCooldownFromError(e);
+    if(until>nowS()){
+      setFaucetCooldown(until);
+      errorFeedback(btn,'Wait '+(until-nowS())+'s, then tap again for more '+selectedStock+'.');
+    }else if(e&&(e.code===4001||/reject|denied|cancel/i.test(e.message||''))){
+      errorFeedback(btn,'Mint cancelled in your wallet.');
+    }else{
+      errorFeedback(btn,'Faucet failed. Check your Sepolia ETH, then tap again.');
+      refreshFaucetCooldown();
+    }
+  }
+  faucetMinting=false;syncPicker();await refreshEth();await refreshTokens();refreshFaucetCooldown();
 }
 async function chainCreate(){
   const guided=!$('guidedPane').classList.contains('hidden');
@@ -666,6 +851,7 @@ async function chainCreate(){
     onchainVaultId=ids[ids.length-1];
     vault={heir,guardian:guardian||null,unlock,interval,grace,last:nowS(),bal:zeroBal(),escrow:zeroBal(),deposited:zeroBal(),released:false,closed:false,heirName:$('heirName').value.trim(),heirContact:$('heirContact').value.trim(),heirMessage:$('heirMessage').value.trim()};
     $('vaultEmpty').classList.add('hidden');$('vaultLive').classList.remove('hidden');$('heirView').classList.add('hidden');
+    saveNote(onchainVaultId.toString(),heir,vault.heirMessage);
     $('depositBtn').disabled=false;bump('hl_vaults');showCounters();chainCounters();
     txNote('Vault '+onchainVaultId.toString()+' created onchain.',tx.hash);
     renderVault();renderBal();
@@ -707,7 +893,7 @@ async function chainRelease(){
     vault.bal=zeroBal();bump('hl_releases');showCounters();chainCounters();
     txNote('Released onchain to the heir.',tx.hash);showHeirView(toEscrow);renderVault();
   }catch(e){log('Release failed. Too early, or already done.','warn')}
-  await refreshEth();await refreshTokens();
+  await refreshEth();await refreshTokens();refreshReceived();
 }
 $('deployBtn').onclick=async()=>{
   if(hasContracts()||!activeAddr)return;
@@ -876,7 +1062,7 @@ function disconnectWallet(){
   try{if(activeProvider&&activeProvider.disconnect)activeProvider.disconnect()}catch(e){}
   activeProvider=null;activeAddr=null;chainOk=false;chainEth=null;chainTokens=null;clearInterval(ethTimer);
   $('connectBtn').textContent='Connect wallet';
-  $('modePill').textContent='Demo';refreshWalletUI();renderBal();
+  $('modePill').textContent='Demo';faucetCooldownUntil=0;faucetCooldownKey='';$('receivedCard').classList.add('hidden');refreshWalletUI();renderBal();
   log('Wallet disconnected. Demo still works.');
   renderWalletOpts();
 }
@@ -895,7 +1081,7 @@ if(location.hash.startsWith('#vault=')){
   }catch(e){}
 }
 $('stockSel').innerHTML=STOCKS.map(x=>'<option value="'+x.sym+'">'+x.name+' test stock ('+x.sym+')</option>').join('');
-$('stockSel').addEventListener('change',syncPicker);
+$('stockSel').addEventListener('change',()=>{syncPicker();refreshFaucetCooldown()});
 $('depAmt').addEventListener('input',syncPicker);
 syncPicker();
 renderBal();refreshWalletUI();
