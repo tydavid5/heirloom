@@ -36,11 +36,15 @@
   .balRow{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid rgba(255,255,255,.18);font-size:15.5px;letter-spacing:-.01em}
   .balRow b{font-weight:700}
   .coin{display:inline-flex;align-items:center;gap:11px}
-  .stockGrid{display:grid;grid-template-columns:1fr 1fr;gap:2px 26px}
-  .stockCell{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-bottom:1px solid rgba(255,255,255,.14);font-size:14px}
+  .stockGrid{display:block}
+  .stockCell{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid rgba(255,255,255,.16);font-size:15px}
+  .stockCell:last-child{border-bottom:0}
   .stockCell .nm{opacity:.92;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .stockCell b{font-weight:700;white-space:nowrap}
-  @media(max-width:560px){.stockGrid{grid-template-columns:1fr}}
+  .stockCell b{font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .stockCell.zero{opacity:.55}
+  .balEmpty{padding:14px 0 4px;font-size:15px;opacity:.9}
+  .seeAll{margin-top:12px;min-height:40px;padding:9px 18px;background:rgba(255,255,255,.16);color:#fff;box-shadow:none;font-size:14px}
+  .seeAll:hover{background:rgba(255,255,255,.26)}
   .dot{width:33px;height:33px;border-radius:50%;background:#fff;color:#0052ff;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.01em}
   .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}
   .stat{background:#f5f7fa;border:1px solid #eef0f3;border-radius:18px;padding:17px 19px}
@@ -83,9 +87,19 @@
   .count{font-size:54px;font-weight:780;letter-spacing:-.04em;color:#0052ff;line-height:1;margin-top:9px}
   .cap{color:#5b616e;font-size:13px;line-height:1.55;margin-top:8px}
   .empty{color:#5b616e;font-size:15px;padding:20px 0 6px;display:flex;flex-direction:column;align-items:flex-start;gap:12px}
-  #log{font-size:13px;line-height:1.8;color:#5b616e;white-space:pre-wrap;max-height:180px;overflow:auto;margin-top:8px}
-  #log .ok{color:#067a3a;font-weight:600}
-  #log .warn{color:#b3261e;font-weight:600}
+  /* toast feedback, one at a time */
+  .toast{position:fixed;left:50%;top:74px;width:max-content;transform:translate(-50%,-14px);z-index:80;display:flex;align-items:center;gap:10px;max-width:min(92vw,460px);padding:13px 14px 13px 16px;border-radius:16px;background:#0a0b0d;color:#fff;font-size:14.5px;font-weight:650;line-height:1.4;letter-spacing:-.01em;box-shadow:0 16px 40px -10px rgba(10,11,13,.45);opacity:0;pointer-events:none;transition:opacity .22s,transform .28s cubic-bezier(.22,.8,.3,1)}
+  .toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+  .toast .tic{flex:none;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:800;background:#0052ff;color:#fff}
+  .toast.ok .tic{background:#12a150}
+  .toast.err{background:#8f1d17}
+  .toast.err .tic{background:#fff;color:#b3261e}
+  .toast a{color:#9fc2ff;font-weight:700;white-space:nowrap}
+  .toast .tx{flex:none;background:transparent;box-shadow:none;min-height:32px;padding:4px 8px;font-size:17px;line-height:1;color:rgba(255,255,255,.75)}
+  .toast .tx:hover{background:transparent;color:#fff}
+  @keyframes shake{10%,90%{transform:translateX(-1px)}20%,80%{transform:translateX(2px)}30%,50%,70%{transform:translateX(-4px)}40%,60%{transform:translateX(4px)}}
+  .shake{animation:shake .45s cubic-bezier(.36,.07,.19,.97)}
+  @media(prefers-reduced-motion:reduce){.shake{animation:none}.toast{transition:opacity .15s}}
   .hidden{display:none!important}
   .heir{margin-top:20px;border:2px solid #0052ff}
   .msg{background:#f5f7fa;border-radius:16px;padding:18px;font-size:16px;line-height:1.55;margin-top:16px}
@@ -135,7 +149,7 @@
       <div class="balRow hidden" id="ethRow"><span class="coin"><span class="dot">ETH</span>Sepolia ETH</span><b id="balETH">...</b></div>
       <div class="balRow hidden" id="addrRow"><span>Wallet</span><b id="balAddr"></b></div>
       <div class="stockGrid" id="stockRows"></div>
-      <div class="balRow"><span>In wallet</span><b id="balPill">0 test stocks</b></div>
+      <button type="button" class="seeAll hidden" id="seeAllBtn" aria-expanded="false">See all</button>
     </div>
   </section>
 
@@ -161,7 +175,6 @@
       <label>Stock</label>
       <select id="stockSel" aria-label="Choose a test stock"></select>
       <div class="row"><button type="button" id="faucetBtn">Get 100 tNVDA free</button></div>
-      <p class="cap hidden" id="faucetNote" role="status" aria-live="polite" style="color:#067a3a;font-weight:700"></p>
 
       <div class="step"><span class="stepNum">2</span>Name your heir</div>
       <div class="tabs">
@@ -248,8 +261,6 @@
         </div>
         <p class="cap">Anyone can press release. Funds go only to the heir. In real use, a keeper does it automatically.</p>
       </div>
-      <label>Activity</label>
-      <div id="log"></div>
     </section>
   </div>
 
@@ -273,6 +284,8 @@
   </section>
 </main>
 
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="tic" id="toastIcon">✓</span><span id="toastMsg"></span><button type="button" class="tx" id="toastClose" aria-label="Dismiss">×</button></div>
+
 <div class="scrim" id="walletScrim" role="dialog" aria-modal="true" aria-label="Connect wallet">
   <div class="sheet">
     <div class="grab"></div>
@@ -289,15 +302,34 @@
 <footer>
   <details>
     <summary>Details and honest limits</summary>
-    <p style="margin-top:10px">Inactivity is the trigger, not a death certificate. Miss your check in and the full 30 day grace window, and the vault releases. Test tokens are not securities and have no value. Inheritance transfer only. No buying or selling securities, no trading for US users. Tokenized stocks give economic exposure only, with no shareholder or voting rights. No endorsement by Base, Coinbase, or any company named. Demo notifications are not wired, so the message that would be sent is shown on screen. Contact details and your message stay offchain. Contracts are tested with Foundry, 27 tests. Base Sepolia testnet build for Base Stocks Maxxing, Programmable Stock Markets. Builders are responsible for their own compliance.</p>
+    <p style="margin-top:10px">Inactivity is the trigger, not a death certificate. Miss your check in and the full 30 day grace window, and the vault releases. Test tokens are not securities and have no value. Inheritance transfer only. No buying or selling securities, no trading for US users. Tokenized stocks give economic exposure only, with no shareholder or voting rights. No endorsement by Base, Coinbase, or any company named. Demo notifications are not wired, so the message that would be sent is shown on screen. Contact details and your message stay offchain. Contracts are tested with Foundry, 28 tests. Base Sepolia testnet build for Base Stocks Maxxing, Programmable Stock Markets. Builders are responsible for their own compliance.</p>
     <p style="margin-top:10px">Live on Base Sepolia. Heirloom <a href="https://sepolia.basescan.org/address/0x49d39e06f086eeb5e64ed8cd7ed9d8d52af90f32" target="_blank" rel="noopener" style="color:#0052ff">0x49d3...0f32</a>, tNVDA <a href="https://sepolia.basescan.org/address/0xbc597f884034611702936364aa2315779e70df6e" target="_blank" rel="noopener" style="color:#0052ff">0xbc59...6e</a>, tAAPL <a href="https://sepolia.basescan.org/address/0x13c21d8ad5773d32433f8091dc6636b1ca5963ba" target="_blank" rel="noopener" style="color:#0052ff">0x13c2...3ba</a>, tMETA <a href="https://sepolia.basescan.org/address/0x656D92E1F8bC596738830C95E72b6d0bad5B1d73" target="_blank" rel="noopener" style="color:#0052ff">0x656D...d73</a>, tGOOGL <a href="https://sepolia.basescan.org/address/0xA97a4fC202fad134fc687B5fb46352D2bBb1b6E0" target="_blank" rel="noopener" style="color:#0052ff">0xA97a...6E0</a>, tAMZN <a href="https://sepolia.basescan.org/address/0x698719B3811aFBe731dC9F4deC36502dD56eb9da" target="_blank" rel="noopener" style="color:#0052ff">0x6987...9da</a>, tTSLA <a href="https://sepolia.basescan.org/address/0xcE772da30f78D6D84e600FFa8905edB6b7089444" target="_blank" rel="noopener" style="color:#0052ff">0xcE77...444</a>, tMSFT <a href="https://sepolia.basescan.org/address/0xA0822715691368763580a7e8274885125D95272E" target="_blank" rel="noopener" style="color:#0052ff">0xA082...72E</a>, tSPXC <a href="https://sepolia.basescan.org/address/0x44A0D79069E45219F28a8095aE5137C264e9f308" target="_blank" rel="noopener" style="color:#0052ff">0x44A0...308</a>, tSNDK <a href="https://sepolia.basescan.org/address/0x3f03E0bDd95433CCa35a04DEee67683a806d88B8" target="_blank" rel="noopener" style="color:#0052ff">0x3f03...8B8</a>, tMSTR <a href="https://sepolia.basescan.org/address/0x00e054085C23bED24bED3932aFf960bcc7d17963" target="_blank" rel="noopener" style="color:#0052ff">0x00e0...963</a>. All labelled test stock, no value. Source verified on Sourcify for Heirloom, tNVDA and tAAPL.</p>
   </details>
 </footer>
 
 <script>
 const $=id=>document.getElementById(id);
-const log=(m,c)=>{const el=$('log');el.innerHTML+='<span class="'+(c||'')+'">'+m+'</span>\n';el.scrollTop=el.scrollHeight};
+let toastTimer=null;
+function toast(msg,type,link){
+  const el=$('toast'),kind=type==='ok'?'ok':(type==='warn'||type==='err')?'err':'';
+  el.className='toast '+kind;
+  $('toastIcon').textContent=kind==='err'?'!':'✓';
+  $('toastMsg').innerHTML='';
+  $('toastMsg').appendChild(document.createTextNode(msg));
+  if(link){const a=document.createElement('a');a.href=link;a.target='_blank';a.rel='noopener';a.textContent=' View tx';$('toastMsg').appendChild(a)}
+  requestAnimationFrame(()=>el.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer=setTimeout(()=>el.classList.remove('show'),kind==='err'?4500:3200);
+}
+function hideToast(){$('toast').classList.remove('show');clearTimeout(toastTimer)}
+function errorFeedback(el,msg){
+  toast(msg,'err');
+  try{if(navigator.vibrate)navigator.vibrate([60,40,60])}catch(e){}
+  if(el){el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake');setTimeout(()=>el.classList.remove('shake'),500)}
+}
+const log=(m,c)=>toast(m,c);
 const short=a=>a.slice(0,6)+'…'+a.slice(-4);
+$('toastClose').onclick=hideToast;
 const fmtT=s=>{s=Math.max(0,Math.ceil(s));if(s>86400)return Math.floor(s/86400)+'d '+Math.floor(s%86400/3600)+'h';if(s>3600)return Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m';return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
 const fmtDate=t=>new Date(t*1000).toLocaleString();
 const nowS=()=>Math.floor(Date.now()/1000);
@@ -325,14 +357,24 @@ let selectedStock='tNVDA';
 let vault=null;
 let guidedHeir=null;
 
+let balExpanded=false;
 function renderBal(){
   const w=normBal(chainTokens||wallet);
   const inside=vault&&!vault.released&&!vault.closed?normBal(vault.bal):zeroBal();
-  $('stockRows').innerHTML=STOCKS.map(x=>'<div class="stockCell"><span class="nm">'+x.name+' test stock</span><b>'+(w[x.sym]+inside[x.sym])+' '+x.sym+'</b></div>').join('');
-  $('balPill').textContent=fmtBal(w);
+  const all=STOCKS.map(x=>({...x,amt:w[x.sym]+inside[x.sym]}));
+  const held=all.filter(x=>x.amt>0);
+  const shown=balExpanded?all:held.slice(0,4);
+  $('stockRows').innerHTML=shown.length
+    ?shown.map(x=>'<div class="stockCell'+(x.amt?'':' zero')+'"><span class="nm">'+x.name+'</span><b>'+x.amt+' '+x.sym+'</b></div>').join('')
+    :'<div class="balEmpty">No test stocks yet. Use the faucet below.</div>';
+  const btn=$('seeAllBtn');
+  btn.classList.toggle('hidden',all.length<=shown.length&&!balExpanded);
+  btn.textContent=balExpanded?'Show less':'See all '+all.length+' stocks';
+  btn.setAttribute('aria-expanded',balExpanded?'true':'false');
   $('balTotal').textContent=sumBal(w)+sumBal(inside);
   document.querySelector('.balance .big small').textContent=chainTokens?'onchain':'demo';
 }
+$('seeAllBtn').onclick=()=>{balExpanded=!balExpanded;renderBal()};
 function syncPicker(){
   selectedStock=$('stockSel').value||'tNVDA';
   const amt=Math.max(1,Math.floor(+$('depAmt').value||25));
@@ -369,13 +411,8 @@ let faucetTimer=null;
 $('faucetBtn').addEventListener('click',async()=>{
   if(isOnchain()){await chainFaucet();return}
   wallet[selectedStock]+=100;renderBal();
-  const note=$('faucetNote');
-  note.textContent='Added 100 '+selectedStock+' to your wallet. Demo test stock.';
-  note.classList.remove('hidden');
-  const btn=$('faucetBtn');btn.textContent='Added. Tap again for more';
-  clearTimeout(faucetTimer);
-  faucetTimer=setTimeout(()=>{syncPicker()},2600);
-  log('Faucet: +100 '+selectedStock+'. Test token.','ok');
+  toast('+100 '+selectedStock+' added','ok');
+  try{if(navigator.vibrate)navigator.vibrate(25)}catch(e){}
 });
 $('tabWallet').onclick=()=>{$('tabWallet').classList.add('on');$('tabGuided').classList.remove('on');$('walletPane').classList.remove('hidden');$('guidedPane').classList.add('hidden')};
 $('tabGuided').onclick=()=>{$('tabGuided').classList.add('on');$('tabWallet').classList.remove('on');$('guidedPane').classList.remove('hidden');$('walletPane').classList.add('hidden')};
@@ -391,7 +428,7 @@ $('createBtn').onclick=async()=>{
   if(isOnchain()){await chainCreate();return}
   const guided=!$('guidedPane').classList.contains('hidden');
   const heir=guided?guidedHeir:$('heirAddr').value.trim();
-  if(!heir||!/^0x[0-9a-fA-F]{40}$/.test(heir)){log('Add a valid heir wallet first.','warn');return}
+  if(!heir||!/^0x[0-9a-fA-F]{40}$/.test(heir)){errorFeedback($('createBtn'),'Add a valid heir wallet first.');return}
   const guardian=$('guardianAddr').value.trim()||null;
   const unlock=$('unlockDate').value?Math.floor(new Date($('unlockDate').value).getTime()/1000):0;
   vault={heir,guardian,unlock,interval:+$('intervalSel').value,grace:+$('graceSel').value,
@@ -409,7 +446,7 @@ $('depositBtn').onclick=async()=>{
   if(isOnchain()){await chainDeposit();return}
   if(!vault||vault.released||vault.closed)return;
   const amt=Math.max(1,Math.floor(+$('depAmt').value||25));
-  if(wallet[selectedStock]<amt){log('Not enough '+selectedStock+'. Use the faucet.','warn');return}
+  if(wallet[selectedStock]<amt){errorFeedback($('depositBtn'),'Not enough '+selectedStock+'. Use the faucet.');return}
   wallet[selectedStock]-=amt;
   vault.bal[selectedStock]+=amt;
   vault.deposited[selectedStock]+=amt;
@@ -572,12 +609,12 @@ async function signerContracts(){
   return {ethers,signer,tokens,
     heir:new ethers.Contract(CONTRACTS.heirloom,HEIR_ABI,signer)};
 }
-const txNote=(label,hash)=>{const n=$('faucetNote');n.classList.remove('hidden');n.innerHTML=label+' <a href="https://sepolia.basescan.org/tx/'+hash+'" target="_blank" rel="noopener" style="color:#0052ff">View tx</a>';log(label+' '+hash.slice(0,10)+'...','ok')};
+const txNote=(label,hash)=>toast(label,'ok','https://sepolia.basescan.org/tx/'+hash);
 async function chainFaucet(){
   const btn=$('faucetBtn');btn.disabled=true;btn.textContent='Minting...';
   try{
     const {tokens}=await signerContracts();
-    const tx=await tokens[selectedStock].faucet();await tx.wait();txNote('Minted 100 '+selectedStock+' onchain.',tx.hash);
+    const tx=await tokens[selectedStock].faucet();await tx.wait();txNote('+100 '+selectedStock+' added',tx.hash);
     btn.textContent='Added. Tap again for more';
   }catch(e){log('Faucet failed. '+(e.shortMessage||e.message||''),'warn');syncPicker()}
   btn.disabled=false;await refreshEth();await refreshTokens();
@@ -585,7 +622,7 @@ async function chainFaucet(){
 async function chainCreate(){
   const guided=!$('guidedPane').classList.contains('hidden');
   const heir=guided?guidedHeir:$('heirAddr').value.trim();
-  if(!heir||!/^0x[0-9a-fA-F]{40}$/.test(heir)){log('Add a valid heir wallet first.','warn');return}
+  if(!heir||!/^0x[0-9a-fA-F]{40}$/.test(heir)){errorFeedback($('createBtn'),'Add a valid heir wallet first.');return}
   try{
     const {heir:hc}=await signerContracts();
     const interval=+$('intervalSel').value,grace=+$('graceSel').value;
@@ -606,16 +643,17 @@ async function chainCreate(){
   await refreshEth();
 }
 async function chainDeposit(){
-  if(onchainVaultId==null){log('Create a vault first.','warn');return}
+  if(onchainVaultId==null){errorFeedback($('depositBtn'),'Create a vault first.');return}
+  const amt=Math.max(1,Math.floor(+$('depAmt').value||25));
+  if(chainTokens&&chainTokens[selectedStock]<amt){errorFeedback($('depositBtn'),'Not enough '+selectedStock+'. Use the faucet.');return}
   try{
-    const amt=Math.max(1,Math.floor(+$('depAmt').value||25));
     const {heir:hc,tokens}=await signerContracts();
     const raw=BigInt(amt)*10n**8n;
     let tx=await tokens[selectedStock].approve(CONTRACTS.heirloom,raw);await tx.wait();
     tx=await hc.deposit(onchainVaultId,CONTRACTS[selectedStock],raw);await tx.wait();
     vault.bal[selectedStock]+=amt;vault.deposited[selectedStock]+=amt;
-    txNote('Deposited onchain.',tx.hash);renderVault();
-  }catch(e){log('Deposit failed. '+(e.shortMessage||e.message||''),'warn')}
+    txNote('Deposited '+amt+' '+selectedStock+'.',tx.hash);renderVault();
+  }catch(e){errorFeedback($('depositBtn'),'Deposit failed. '+(e.shortMessage||e.message||''))}
   await refreshEth();await refreshTokens();
 }
 async function chainHeartbeat(){
@@ -831,7 +869,7 @@ $('stockSel').addEventListener('change',syncPicker);
 $('depAmt').addEventListener('input',syncPicker);
 syncPicker();
 renderBal();refreshWalletUI();
-log(hasContracts()?'Connect your wallet to use Heirloom on Base Sepolia.':'Demo ready. Get test stocks to start.');
+
 </script>
 </body>
 </html>
